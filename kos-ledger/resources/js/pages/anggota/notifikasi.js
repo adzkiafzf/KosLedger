@@ -190,7 +190,7 @@ export default async function notifikasi({ user }) {
         `${unreadCount} <small style="font-size:14px;font-weight:400;color:var(--muted)">Baru</small>`,
         unreadCount > 0
           ? `<span style="color:var(--warn);font-weight:600">Perlu ditinjau</span>`
-          : '<span style="color:var(--primary);font-weight:600">✓ Semua telah dibaca</span>',
+          : '<span style="color:var(--primary);font-weight:600">[OK] Semua telah dibaca</span>',
         'mark_chat_unread'
       )}
 

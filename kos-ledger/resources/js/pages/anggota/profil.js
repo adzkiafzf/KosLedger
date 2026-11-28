@@ -101,7 +101,7 @@ export default async function profil({ user }) {
       ${statCard(
         'KAMAR DITEMPATI',
         roomNumber ? `Kamar ${esc(roomNumber)}` : 'Unit Terdaftar',
-        `<span style="color:var(--primary);font-weight:600">✓ Hunian Aktif</span>`,
+        `<span style="color:var(--primary);font-weight:600">[OK] Hunian Aktif</span>`,
         'meeting_room'
       )}
 
@@ -109,7 +109,7 @@ export default async function profil({ user }) {
         'STATUS TELEGRAM',
         linkedTelegram ? 'Terhubung' : 'Belum Konek',
         linkedTelegram
-          ? '<span style="color:var(--primary)">✓ Notifikasi bot aktif</span>'
+          ? '<span style="color:var(--primary)">[OK] Notifikasi bot aktif</span>'
           : '<span style="color:var(--muted)">Belum ditautkan</span>',
         'send'
       )}

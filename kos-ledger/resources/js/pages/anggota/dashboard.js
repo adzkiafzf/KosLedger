@@ -31,7 +31,7 @@ export default async function dashboard({ user }) {
       html: `
         <div style="padding:16px 0">
           ${pageHead({
-            title: `Halo, ${esc(user.nickname || user.name)} 👋`,
+            title: `Halo, ${esc(user.nickname || user.name)}`,
             sub: 'Portal Informasi Penghuni Kos',
           })}
           ${errorView(err.message || 'Terjadi kesalahan saat memuat data dashboard.')}
@@ -67,7 +67,7 @@ export default async function dashboard({ user }) {
     <div class="hd">
       <div>
         <h1 style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-          Halo, ${esc(user.nickname || user.name)} <span style="font-size:28px">👋</span>
+          Halo, ${esc(user.nickname || user.name)}
           <span style="flex-shrink:0">${pill('Sewa Aktif', 'mint dot')}</span>
         </h1>
         <p>Selamat datang di Portal Penghuni Kos • Periode Berjalan ${periodeSekarang()}</p>
@@ -111,7 +111,7 @@ export default async function dashboard({ user }) {
         `${dash.unpaid_bills || 0} <small style="font-size:14px;font-weight:400;color:var(--muted)">Tagihan</small>`,
         dash.unpaid_bills > 0
           ? `<span style="color:var(--err);font-weight:600">Total ${rp(totalUnpaidAmount)}</span>`
-          : '<span style="color:var(--primary);font-weight:600">✓ Semua tagihan lunas</span>',
+          : '<span style="color:var(--primary);font-weight:600">[OK] Semua tagihan lunas</span>',
         'receipt_long'
       )}
 
@@ -128,7 +128,7 @@ export default async function dashboard({ user }) {
         'INTEGRASI TELEGRAM',
         dash.linked_telegram ? 'Terhubung' : 'Belum Konek',
         dash.linked_telegram
-          ? '<span style="color:var(--primary)">✓ Pengingat otomatis aktif</span>'
+          ? '<span style="color:var(--primary)">[OK] Pengingat otomatis aktif</span>'
           : '<span style="color:var(--muted)">Klik Layanan untuk tautkan</span>',
         'send'
       )}

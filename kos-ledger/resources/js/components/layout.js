@@ -38,7 +38,7 @@ const TOPBAR = {
     extra: '',
   }),
   bendahara: (u) => ({
-    left: `<div class="hello"><h2>Halo, ${esc(u.nickname || u.name)} 👋</h2><small>Bendahara Kos • Periode ${periodeSekarang()}</small></div>`,
+    left: `<div class="hello"><h2>Halo, ${esc(u.nickname || u.name)}</h2><small>Bendahara Kos • Periode ${periodeSekarang()}</small></div>`,
     placeholder: 'Cari transaksi, kamar, penghuni...',
     extra: `<button class="btn p" data-go="bendahara-pembayaran">${ms('add')}Catat Transaksi</button>`,
   }),

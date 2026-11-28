@@ -285,7 +285,7 @@ function topbar(role) {
 
   if (role === 'bendahara') return `<div class="top">
     ${mb}
-    <div class="hello"><h2>Halo, Siti Rahma 👋</h2><small>Bendahara Kos • Periode Mei 2024</small></div>
+    <div class="hello"><h2>Halo, Siti Rahma</h2><small>Bendahara Kos • Periode Mei 2024</small></div>
     <label class="search">${ms('search')}<input placeholder="Cari transaksi, kamar, penghuni..." aria-label="Cari"></label>
     <span class="sp"></span>
     <button class="btn p" data-go="bendahara-pembayaran">${ms('add')}Catat Transaksi</button>
@@ -871,7 +871,7 @@ P['penghuni'] = () => ({ role: 'penghuni', body: `
 <div class="hd">
   <div>
     <h1 style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-      Halo, Andi Pratama <span style="font-size:28px">👋</span>${pill('Sewa Aktif','mint dot')}
+      Halo, Andi Pratama ${pill('Sewa Aktif','mint dot')}
     </h1>
     <p>Selamat datang di Portal Penghuni Kost Putri Griya Asri • Periode Berjalan 2024</p>
   </div>
@@ -925,7 +925,7 @@ P['penghuni'] = () => ({ role: 'penghuni', body: `
           ['ac_unit','Lapor Kendala AC','Filter kotor, bocor, atau pendinginan...','Buat Tiket →',''],
           ['badge','Izin Tamu Menginap','Registrasi keluarga/rekan...','Formulir Izin →',''],
           ['build_circle','Jadwal Servis Rutin','Cek kuras toren, sanitasi berkala...','Lihat Kalender →',''],
-          ['emergency','Kontak Darurat Kos','Security 24 Jam, PLN, dan Polsek...','Panggil Sekarang 📞','red']
+          ['emergency','Kontak Darurat Kos','Security 24 Jam, PLN, dan Polsek...','Panggil Sekarang','red']
         ].map(x => `<div class="svc ${x[4]}"><span class="si">${ms(x[0])}</span><b>${x[1]}</b><span>${x[2]}</span><a>${x[3]}</a></div>`).join('')}
       </div>
     </div>
@@ -1061,7 +1061,7 @@ P['penghuni-tagihan'] = () => ({ role: 'penghuni', body: `
       <div style="display:grid;gap:10px;margin:14px 0">
         ${['Mei','April','Maret'].map((m,i) =>
           `<div class="note" style="justify-content:space-between;align-items:center;flex-wrap:wrap">
-            <span><b>Periode ${m} 2024</b> ${pill('✓ Lunas','')}<br><small>#INV-2024-0${5-i}-004 • Rp 1.500.000</small></span>
+            <span><b>Periode ${m} 2024</b> ${pill('[OK] Lunas','')}<br><small>#INV-2024-0${5-i}-004 • Rp 1.500.000</small></span>
             <button class="btn sm">${ms('download')}Kuitansi PDF</button>
           </div>`
         ).join('')}

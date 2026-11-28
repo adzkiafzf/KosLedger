@@ -34,7 +34,7 @@ export default async function layanan({ user }) {
         'STATUS TELEGRAM',
         isLinked ? 'Terhubung' : 'Belum Konek',
         isLinked
-          ? '<span style="color:var(--primary);font-weight:600">✓ Notifikasi bot aktif</span>'
+          ? '<span style="color:var(--primary);font-weight:600">[OK] Notifikasi bot aktif</span>'
           : '<span style="color:var(--warn)">Buat kode tautan di bawah</span>',
         'send'
       )}

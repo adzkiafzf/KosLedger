@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Http\Controllers\ChainRecordController;
 use App\Models\ChainRecord;
 use App\Models\Payment;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -29,8 +30,9 @@ class RecordPaymentOnChain implements ShouldQueue
 
         $signerUrl    = config('services.ethereum.signer_url');
         $contractAddr = config('services.ethereum.contract_address');
+        $signerToken  = config('services.ethereum.signer_token');
 
-        if (!$signerUrl || !$contractAddr) {
+        if (!$signerUrl || !$contractAddr || !$signerToken) {
             Log::warning('Blockchain config tidak lengkap, pencatatan dilewati.', ['payment_id' => $this->paymentId]);
             // Buat/update record dengan status failed agar bisa di-retry manual
             $record = $payment->chainRecord ?? ChainRecord::create([
@@ -53,6 +55,7 @@ class RecordPaymentOnChain implements ShouldQueue
             'payload_hash' => '',
             'chain_status' => 'pending',
         ]);
+        $payment->setRelation('chainRecord', $record);
 
         // Jika sudah tercatat sebelumnya, tidak perlu kirim ulang (PRD §5.9)
         if ($record->chain_status === 'recorded') {
@@ -60,34 +63,50 @@ class RecordPaymentOnChain implements ShouldQueue
             return;
         }
 
-        // Hitung hash payload kanonis (PRD §10.2)
-        $payload = json_encode([
-            'schema_version' => '1',
-            'payment_ref'    => $record->payment_ref,
-            'amount'         => $payment->amount,
-            'status'         => $payment->status,
-            'verified_at'    => $payment->paid_at?->toIso8601String(),
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-
-        $hash = '0x' . hash('sha256', $payload);
-        $record->update(['payload_hash' => $hash, 'chain_status' => 'pending']);
+        // Keep recording and verification on the same canonical payload hash.
+        $hash = ChainRecordController::computeHash($payment);
+        $record->update([
+            'payload_hash'  => $hash,
+            'chain_status'  => 'pending',
+            'error_message' => null,
+        ]);
 
         // Sebelum mengirim ke kontrak, tanyakan sidecar apakah paymentRef sudah tercatat
         // Ini mencegah catatan ganda jika job sebelumnya gagal mencatat respons tapi
         // transaksi on-chain sudah berhasil (PRD §5.9, retry memeriksa isRecorded)
         try {
-            $checkResponse = Http::get($signerUrl . '/is-recorded', [
+            $checkResponse = Http::withToken($signerToken)->timeout(10)->get($signerUrl . '/is-recorded', [
                 'payment_ref' => $record->payment_ref,
             ]);
 
             if ($checkResponse->successful() && $checkResponse->json('is_recorded') === true) {
+                $verifyResponse = Http::withToken($signerToken)->timeout(10)->get($signerUrl . '/verify', [
+                    'payment_ref' => $record->payment_ref,
+                ]);
+                $onchainHash = $verifyResponse->json('payload_hash');
+
+                if (!$verifyResponse->successful()
+                    || !is_string($onchainHash)
+                    || !preg_match('/^0x[a-fA-F0-9]{64}$/', $onchainHash)
+                    || !hash_equals(strtolower($hash), strtolower($onchainHash))) {
+                    $record->update([
+                        'chain_status' => 'failed',
+                        'error_message' => 'Hash on-chain tidak cocok dengan payload pembayaran.',
+                    ]);
+                    Log::error('RecordPaymentOnChain: hash on-chain berbeda dari payload lokal.', [
+                        'payment_id' => $this->paymentId,
+                    ]);
+                    return;
+                }
+
                 // Sudah tercatat on-chain — sinkronkan status lokal
                 $txHash = $checkResponse->json('tx_hash');
                 $record->update([
-                    'chain_status'    => 'recorded',
-                    'tx_hash'         => $txHash,
+                    'chain_status'     => 'recorded',
+                    'tx_hash'          => $txHash,
                     'contract_address' => $contractAddr,
-                    'recorded_at'     => now(),
+                    'recorded_at'      => now(),
+                    'error_message'    => null,
                 ]);
                 Log::info('RecordPaymentOnChain: paymentRef sudah tercatat on-chain, status disinkronkan.', [
                     'payment_id'  => $this->paymentId,
@@ -105,13 +124,17 @@ class RecordPaymentOnChain implements ShouldQueue
 
         // Kirim pencatatan ke sidecar yang memegang private key (PRD §10.3)
         try {
-            $response = Http::post($signerUrl . '/record', [
+            $response = Http::withToken($signerToken)->timeout(10)->post($signerUrl . '/record', [
                 'payment_ref'  => $record->payment_ref,
                 'payload_hash' => $hash,
             ]);
 
             if ($response->successful()) {
                 $txHash = $response->json('tx_hash');
+                if (!is_string($txHash) || !preg_match('/^0x[a-fA-F0-9]{64}$/', $txHash)) {
+                    throw new \RuntimeException('Signer tidak mengembalikan transaction hash yang valid.');
+                }
+
                 $record->update([
                     'tx_hash'          => $txHash,
                     'contract_address' => $contractAddr,
@@ -134,12 +157,57 @@ class RecordPaymentOnChain implements ShouldQueue
             ]);
             $record->update([
                 'chain_status'  => 'failed',
-                'error_message' => substr($e->getMessage(), 0, 255),
+                'error_message' => self::friendlyError($e),
                 'retry_count'   => $record->retry_count + 1,
             ]);
 
             // Re-throw agar Laravel queue mencoba ulang sesuai $tries
             throw $e;
         }
+    }
+
+    /**
+     * Pemetaan error teknis ke pesan ramah pengguna (Bahasa Indonesia).
+     * Detail teknis tetap tercatat di storage/logs/laravel.log.
+     */
+    private static function friendlyError(\Throwable $e): string
+    {
+        $msg = $e->getMessage();
+
+        // Koneksi ke signer service gagal
+        if ($e instanceof \Illuminate\Http\Client\ConnectionException
+            || str_contains($msg, 'cURL error')
+            || str_contains($msg, 'Connection refused')
+            || str_contains($msg, 'Could not resolve host')) {
+            return 'Layanan pencatatan blockchain sedang tidak terjangkau. Silakan coba lagi beberapa saat.';
+        }
+
+        // Rate limit / too many requests dari RPC
+        if (str_contains($msg, '429') || stripos($msg, 'rate limit') !== false || stripos($msg, 'too many request') !== false) {
+            return 'Jaringan blockchain sedang sibuk. Silakan coba catat ulang.';
+        }
+
+        // Saldo tidak cukup untuk gas fee
+        if (stripos($msg, 'insufficient funds') !== false || stripos($msg, 'gas required exceeds') !== false) {
+            return 'Saldo gas fee tidak mencukupi untuk transaksi blockchain.';
+        }
+
+        // Nonce / replacement transaction
+        if (stripos($msg, 'nonce') !== false || stripos($msg, 'replacement') !== false) {
+            return 'Konflik transaksi blockchain. Silakan coba catat ulang.';
+        }
+
+        // Konfigurasi tidak lengkap
+        if (stripos($msg, 'konfigurasi') !== false || stripos($msg, 'config') !== false) {
+            return 'Konfigurasi blockchain belum lengkap.';
+        }
+
+        // Tx hash tidak valid dari signer
+        if (stripos($msg, 'transaction hash') !== false) {
+            return 'Respons layanan pencatatan tidak valid. Silakan coba catat ulang.';
+        }
+
+        // Fallback
+        return 'Pencatatan ke blockchain gagal diproses. Silakan coba lagi.';
     }
 }

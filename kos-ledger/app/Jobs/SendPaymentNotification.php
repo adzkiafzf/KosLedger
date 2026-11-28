@@ -22,7 +22,7 @@ class SendPaymentNotification implements ShouldQueue
 
         if (!$user->telegram_chat_id) return;
 
-        $text = "✅ Pembayaran tagihan periode {$payment->bill->period} sebesar Rp " .
+        $text = "[OK] Pembayaran tagihan periode {$payment->bill->period} sebesar Rp " .
                 number_format($payment->amount, 0, ',', '.') . " telah berhasil dikonfirmasi.";
 
         $status = 'sent';

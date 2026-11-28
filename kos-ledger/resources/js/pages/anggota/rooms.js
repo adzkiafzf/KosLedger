@@ -138,7 +138,7 @@ export default async function rooms({ user }) {
       ${statCard(
         'NOMOR UNIT',
         `Kamar ${esc(roomNumber)}`,
-        `<span style="color:var(--primary);font-weight:600">✓ Unit Terverifikasi</span>`,
+        `<span style="color:var(--primary);font-weight:600">[OK] Unit Terverifikasi</span>`,
         'meeting_room'
       )}
 

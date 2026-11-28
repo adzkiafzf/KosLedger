@@ -64,7 +64,7 @@ function paymentDetailModal(p, chain) {
           <div class="kv"><span>Payload Hash</span><span class="mono" style="font-size:11px;word-break:break-all">${esc(chain.payload_hash || '-')}</span></div>
           <div class="kv"><span>Tx Hash (TXID)</span><span class="mono" style="font-size:11px;word-break:break-all">${chain.tx_hash ? esc(chain.tx_hash) : '<small style="color:var(--muted)">Menunggu konfirmasi blok transaksi</small>'}</span></div>
           <div class="kv"><span>Waktu Dicatat</span><b>${chain.recorded_at ? tgl(chain.recorded_at) : '–'}</b></div>
-          ${chain.error_message ? `<div class="kv"><span style="color:var(--err)">Catatan Kendala</span><b style="color:var(--err)">${esc(chain.error_message)}</b></div>` : ''}
+          ${chain.chain_status === 'failed' && chain.error_message ? `<div class="kv"><span style="color:var(--err)">Catatan Kendala</span><b style="color:var(--err)">${esc(chain.error_message)}</b></div>` : ''}
         </div>
         <div class="acts" style="margin-top:10px" id="owner-chain-action-area">
           <button class="btn s sm" id="btn-owner-verify-hash" data-pid="${p.id}">${ms('approval')}Verifikasi Integritas Hash</button>
@@ -74,7 +74,7 @@ function paymentDetailModal(p, chain) {
     : `<div class="note" style="margin-top:16px;background:var(--c1)">
         ${ms('info')}
         <span style="font-size:12px;color:var(--muted)">
-          Pencatatan blockchain dilakukan otomatis pada transaksi berstatus lunas yang tervalidasi sah.
+          ${p.status === 'success' ? 'Pembayaran lunas ini belum dicatat ke blockchain. Pencatatan akan dilakukan oleh bendahara.' : 'Pencatatan blockchain akan tersedia setelah pembayaran berstatus lunas.'}
         </span>
       </div>`;
 
@@ -117,28 +117,64 @@ function paymentDetailModal(p, chain) {
     </footer>`;
 }
 
-// Modal dan trigger verifikasi hash on-chain
-async function showPaymentDetail(paymentData, chainData) {
-  modal(`
-    ${mhead('Memuat Detail Transaksi…', '', 'payments')}
-    <div class="mb">${loadingView('Mengambil rincian pembayaran dan catatan blockchain…')}</div>
-    <footer class="mf2"><button class="btn s" data-act="close">Batal</button></footer>
-  `);
+// Auto-polling: periksa status chain setiap 3 detik sampai bukan pending
+let _ownerChainPollTimer = null;
 
-  let currentPayment = paymentData;
-  let currentChain = chainData;
+function stopOwnerChainPoll() {
+  if (_ownerChainPollTimer) { clearInterval(_ownerChainPollTimer); _ownerChainPollTimer = null; }
+}
 
-  // Coba ambil chain record detail jika belum ada
-  if (!currentChain && currentPayment.id) {
-    try {
-      currentChain = await getChainRecord(currentPayment.id);
-    } catch {
-      currentChain = null;
+function updateOwnerChainList(paymentId, record, chainMap) {
+  const numericId = Number(paymentId);
+  chainMap.delete(numericId);
+  chainMap.delete(String(numericId));
+  chainMap.set(numericId, record);
+  const row = document.querySelector(`[data-pay-idx="${paymentId}"]`)?.closest('tr');
+  if (row?.children[5]) row.children[5].innerHTML = chainStatusPill(record.chain_status);
+
+  const recordedCount = Array.from(chainMap.values()).filter((item) => item.chain_status === 'recorded').length;
+  const countEl = document.getElementById('owner-chain-recorded-count');
+  if (countEl) countEl.textContent = String(recordedCount);
+}
+
+function startOwnerChainPoll(paymentId, chainMap) {
+  stopOwnerChainPoll();
+  let inFlight = false;
+  let pollErrorLogged = false;
+  _ownerChainPollTimer = setInterval(async () => {
+    const activeModal = document.getElementById('modal');
+    if (!activeModal || activeModal.dataset.modalKey !== `payment:${paymentId}`) {
+      stopOwnerChainPoll();
+      return;
     }
-  }
+    if (inFlight) return;
+    inFlight = true;
+    try {
+      const rec = await getChainRecord(paymentId);
+      if (document.getElementById('modal')?.dataset.modalKey !== `payment:${paymentId}`) {
+        stopOwnerChainPoll();
+        return;
+      }
+      if (rec.chain_status === 'recorded' || rec.chain_status === 'failed') {
+        stopOwnerChainPoll();
+        updateOwnerChainList(paymentId, rec, chainMap);
+        const fresh = await getPayment(paymentId);
+        if (document.getElementById('modal')?.dataset.modalKey !== `payment:${paymentId}`) return;
+        modal(paymentDetailModal(fresh, rec), { key: `payment:${paymentId}`, onClose: stopOwnerChainPoll });
+        attachOwnerModalListeners(paymentId);
+      }
+    } catch (err) {
+      if (!pollErrorLogged) {
+        console.warn('[WARN] Gagal memperbarui status blockchain:', err);
+        pollErrorLogged = true;
+      }
+    } finally {
+      inFlight = false;
+    }
+  }, 3000);
+}
 
-  modal(paymentDetailModal(currentPayment, currentChain));
-
+function attachOwnerModalListeners(paymentId) {
   // Pasang listener verifikasi hash
   document.getElementById('btn-owner-verify-hash')?.addEventListener('click', async () => {
     const btn = document.getElementById('btn-owner-verify-hash');
@@ -149,7 +185,7 @@ async function showPaymentDetail(paymentData, chainData) {
     btn.innerHTML = '<span class="spin"></span>Memverifikasi hash…';
 
     try {
-      const res = await verifyChainRecord(currentPayment.id);
+      const res = await verifyChainRecord(paymentId);
       const isMatch = res.data?.match;
       box.innerHTML = `
         <div class="note ${isMatch ? '' : 'err2'}" style="margin:0;font-size:12px;display:block">
@@ -172,6 +208,36 @@ async function showPaymentDetail(paymentData, chainData) {
       btn.innerHTML = `${ms('approval')}Verifikasi Ulang Hash`;
     }
   });
+}
+
+// Modal dan trigger verifikasi hash on-chain
+async function showPaymentDetail(paymentData, chainData, chainMap) {
+  stopOwnerChainPoll();
+  modal(`
+    ${mhead('Memuat Detail Transaksi…', '', 'payments')}
+    <div class="mb">${loadingView('Mengambil rincian pembayaran dan catatan blockchain…')}</div>
+    <footer class="mf2"><button class="btn s" data-act="close">Batal</button></footer>
+  `);
+
+  let currentPayment = paymentData;
+  let currentChain = chainData;
+
+  // Coba ambil chain record detail jika belum ada
+  if (!currentChain && currentPayment.id) {
+    try {
+      currentChain = await getChainRecord(currentPayment.id);
+    } catch {
+      currentChain = null;
+    }
+  }
+
+  modal(paymentDetailModal(currentPayment, currentChain), { key: `payment:${currentPayment.id}`, onClose: stopOwnerChainPoll });
+  attachOwnerModalListeners(currentPayment.id);
+
+  // Mulai auto-poll jika chain_status pending
+  if (currentChain?.chain_status === 'pending') {
+    startOwnerChainPoll(currentPayment.id, chainMap);
+  }
 }
 
 function paymentRows(payments, chainMap) {
@@ -256,7 +322,7 @@ export default async function paymentsMonitoringPage() {
       <div class="grid g4" style="margin-bottom:16px">
         ${statCard('Total Dana Diterima Sah', rp(totalSuccess), pill(`${countSuccess} Transaksi Lunas`, 'ok'), 'payments')}
         ${statCard('Menunggu Konfirmasi', `${countPending} <small>Transaksi</small>`, pill('Pending Gateway / Kas', 'warn'), 'hourglass_top')}
-        ${statCard('Audit On-Chain Sepolia', `${countChainRecorded} <small>Tercatat</small>`, pill('Hash Terverifikasi', 'mint'), 'hub')}
+        ${statCard('Audit On-Chain Sepolia', `<span id="owner-chain-recorded-count">${countChainRecorded}</span> <small>Tercatat</small>`, pill('Hash Terverifikasi', 'mint'), 'hub')}
         ${statCard('Total Mutasi Terdata', `${payments.length} <small>Setoran</small>`, '<span class="chip" style="background:var(--c1)">Log Pembayaran</span>', 'receipt_long')}
       </div>
 
@@ -330,7 +396,7 @@ export default async function paymentsMonitoringPage() {
           const pid = Number(btn.dataset.payIdx);
           const targetPay = payments.find((p) => p.id === pid);
           if (targetPay) {
-            showPaymentDetail(targetPay, chainMap.get(pid));
+            showPaymentDetail(targetPay, chainMap.get(pid), chainMap);
           }
         });
       });

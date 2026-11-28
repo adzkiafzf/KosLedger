@@ -32,7 +32,10 @@ export function toast(message, type = 'info') {
 // Modal dialog global
 export function closeModal() {
   const m = document.getElementById('modal');
-  if (m) m.remove();
+  if (m) {
+    m.dispatchEvent(new CustomEvent('kosledger:modal-close'));
+    m.remove();
+  }
   document.body.style.overflow = '';
 }
 
@@ -41,6 +44,10 @@ export function modal(html, o = {}) {
   const m = document.createElement('div');
   m.id = 'modal';
   m.className = 'mscrim';
+  if (o.key) m.dataset.modalKey = String(o.key);
+  if (typeof o.onClose === 'function') {
+    m.addEventListener('kosledger:modal-close', o.onClose, { once: true });
+  }
   m.innerHTML = `<div class="mbox ${o.wide ? 'wide' : ''}" role="dialog" aria-modal="true">${html}</div>`;
   m.addEventListener('click', (e) => {
     if (e.target === m || e.target.closest('[data-act="close"]')) {

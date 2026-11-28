@@ -201,7 +201,7 @@ export default async function pembayaran({ user }) {
           activePendingPayment ? 'Ada Sesi Pending' : 'Siap Bayar',
           activePendingPayment
             ? `<span style="color:var(--warn)">Order: ${esc(activePendingPayment.provider_order_id || '-')}</span>`
-            : '<span style="color:var(--primary)">✓ Belum ada transaksi pending</span>',
+            : '<span style="color:var(--primary)">[OK] Belum ada transaksi pending</span>',
           activePendingPayment ? 'schedule' : 'verified_user'
         )}
       </div>

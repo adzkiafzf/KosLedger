@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\RecordPaymentOnChain;
 use App\Models\Bill;
 use App\Models\Payment;
 use Illuminate\Http\Request;
@@ -13,7 +14,7 @@ class PaymentController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $query = Payment::with(['bill.occupancy.user:id,name', 'recorder:id,name']);
+        $query = Payment::with(['bill.occupancy.user:id,name', 'bill.occupancy.room:id,room_number', 'recorder:id,name', 'chainRecord']);
 
         if ($user->role === 'anggota') {
             $query->whereHas('bill.occupancy', fn($q) => $q->where('user_id', $user->id));
@@ -28,7 +29,7 @@ class PaymentController extends Controller
     {
         $this->authorizeAccess($request->user(), $payment);
 
-        return response()->json(['data' => $payment->load(['bill.items', 'chainRecord', 'recorder:id,name'])]);
+        return response()->json(['data' => $payment->load(['bill.items', 'bill.occupancy.user:id,name', 'bill.occupancy.room:id,room_number', 'chainRecord', 'recorder:id,name'])]);
     }
 
     public function checkout(Request $request, Bill $bill)
@@ -76,7 +77,7 @@ class PaymentController extends Controller
             return response()->json(['message' => 'Tagihan sudah memiliki pembayaran sukses.'], 409);
         }
 
-        DB::transaction(function () use ($bill, $data, $request) {
+        $payment = DB::transaction(function () use ($bill, $data, $request) {
             $payment = Payment::create([
                 'bill_id'     => $bill->id,
                 'method'      => 'manual',
@@ -88,7 +89,11 @@ class PaymentController extends Controller
             ]);
 
             $bill->update(['status' => 'paid']);
+
+            return $payment;
         });
+
+        dispatch(new RecordPaymentOnChain($payment->id));
 
         return response()->json(['message' => 'Pembayaran manual berhasil dicatat.'], 201);
     }

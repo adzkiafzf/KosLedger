@@ -377,7 +377,7 @@ export default async function bills({ user }) {
         `${unpaidBills.length} <small style="font-size:14px;font-weight:400;color:var(--muted)">Tagihan</small>`,
         unpaidBills.length > 0
           ? `<span style="color:var(--err);font-weight:600">Total ${rp(totalUnpaidNominal)}</span>`
-          : '<span style="color:var(--primary);font-weight:600">✓ Semua tagihan lunas</span>',
+          : '<span style="color:var(--primary);font-weight:600">[OK] Semua tagihan lunas</span>',
         'hourglass_top'
       )}
 

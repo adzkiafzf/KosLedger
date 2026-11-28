@@ -32,7 +32,7 @@ class SendDueReminders implements ShouldQueue
             $amount = number_format($bill->total_amount, 0, ',', '.');
             $due    = $bill->due_date->format('d/m/Y');
             $period = $bill->period;
-            $text   = "⏰ Pengingat\nTagihan kos periode {$period} sebesar <b>Rp {$amount}</b> jatuh tempo pada <b>{$due}</b>. Segera lakukan pembayaran.";
+            $text   = "[INFO] Pengingat\nTagihan kos periode {$period} sebesar <b>Rp {$amount}</b> jatuh tempo pada <b>{$due}</b>. Segera lakukan pembayaran.";
 
             $status = 'sent';
             $error  = null;

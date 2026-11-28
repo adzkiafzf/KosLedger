@@ -46,6 +46,7 @@ return [
         'rpc_url'          => env('ETHEREUM_RPC_URL'),
         'contract_address' => env('ETHEREUM_CONTRACT_ADDRESS'),
         'signer_url'       => env('ETHEREUM_SIGNER_URL', 'http://localhost:3001'),
+        'signer_token'     => env('ETHEREUM_SIGNER_TOKEN'),
     ],
 
     'telegram' => [

@@ -2,7 +2,7 @@ import { getUser, isLoggedIn, clearSession } from './session.js';
 import { HOME, canOpen } from './roles.js';
 import { shell, setActiveMenu, bindLayoutEvents, closePop } from '../components/layout.js';
 import { loadingView, errorView } from '../components/states.js';
-import { toast } from '../components/ui.js';
+import { closeModal, toast } from '../components/ui.js';
 import { routes } from '../pages/index.js';
 import placeholder from '../pages/placeholder.js';
 
@@ -23,6 +23,7 @@ async function loadPage(key, ctx) {
 
 export async function render() {
   const id = ++renderId; // untuk membatalkan render lama kalau user pindah halaman cepat
+  closeModal();
   const key = (location.hash || '').slice(1);
   const user = isLoggedIn() ? getUser() : null;
 

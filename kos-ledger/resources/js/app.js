@@ -10,7 +10,7 @@
 //     </div>
 //     <div class="card stat" style="margin-top:24px">
 //       <span class="l">Status Frontend</span>
-//       <span class="v">Siap 🎉</span>
+//       <span class="v">[OK] Siap</span>
 //       <span class="f">Vite + Tailwind + CSS desain termuat</span>
 //       <span class="ic">${ms('task_alt')}</span>
 //     </div>

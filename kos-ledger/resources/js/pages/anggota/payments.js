@@ -14,18 +14,54 @@ import { esc, tgl, rp, periodeLabel } from '../../utils/format.js';
 
 const SEPOLIA_EXPLORER = 'https://sepolia.etherscan.io/tx/';
 
-// Auto-refresh chain record sampai status bukan 'pending' atau timeout
-async function pollChainStatus(paymentId, maxAttempts = 10, intervalMs = 6000) {
-  for (let i = 0; i < maxAttempts; i++) {
-    await new Promise((r) => setTimeout(r, intervalMs));
-    try {
-      const rec = await getChainRecord(paymentId);
-      if (rec.chain_status !== 'pending') return rec;
-    } catch {
-      // Abaikan error sementara
+// Auto-polling: periksa status chain setiap 3 detik sampai bukan pending
+let _anggotaChainPollTimer = null;
+
+function stopAnggotaChainPoll() {
+  if (_anggotaChainPollTimer) { clearInterval(_anggotaChainPollTimer); _anggotaChainPollTimer = null; }
+}
+
+function updateAnggotaChainRow(payId, record) {
+  const row = document.querySelector(`[data-view-pay="${payId}"]`)?.closest('tr');
+  if (row?.children[6]) row.children[6].innerHTML = chainStatusPill(record.chain_status);
+}
+
+function startAnggotaChainPoll(payId, user) {
+  stopAnggotaChainPoll();
+  let inFlight = false;
+  let pollErrorLogged = false;
+  _anggotaChainPollTimer = setInterval(async () => {
+    const activeModal = document.getElementById('modal');
+    if (!activeModal || activeModal.dataset.modalKey !== `payment:${payId}`) {
+      stopAnggotaChainPoll();
+      return;
     }
-  }
-  return null;
+    if (inFlight) return;
+    inFlight = true;
+    try {
+      const rec = await getChainRecord(payId);
+      if (document.getElementById('modal')?.dataset.modalKey !== `payment:${payId}`) {
+        stopAnggotaChainPoll();
+        return;
+      }
+      if (rec.chain_status === 'recorded' || rec.chain_status === 'failed') {
+        stopAnggotaChainPoll();
+        updateAnggotaChainRow(payId, rec);
+        const fresh = await getPayment(payId);
+        if (document.getElementById('modal')?.dataset.modalKey !== `payment:${payId}`) return;
+        fresh.chain_record = rec;
+        modal(renderPaymentDetailModal(fresh, user), { key: `payment:${payId}`, onClose: stopAnggotaChainPoll });
+        attachModalListeners(payId, user);
+      }
+    } catch (err) {
+      if (!pollErrorLogged) {
+        console.warn('[WARN] Gagal memperbarui status blockchain:', err);
+        pollErrorLogged = true;
+      }
+    } finally {
+      inFlight = false;
+    }
+  }, 3000);
 }
 
 function paymentStatusPill(status) {
@@ -100,7 +136,7 @@ function renderPaymentDetailModal(p, user) {
           }
         </div>
         <div class="kv"><span>Waktu Dicatat</span><b>${chain.recorded_at ? tgl(chain.recorded_at) : '–'}</b></div>
-        ${chain.error_message ? `<div class="kv"><span style="color:var(--err)">Catatan Kendala</span><b style="color:var(--err)">${esc(chain.error_message)}</b></div>` : ''}
+        ${chain.chain_status === 'failed' && chain.error_message ? `<div class="kv"><span style="color:var(--err)">Catatan Kendala</span><b style="color:var(--err)">${esc(chain.error_message)}</b></div>` : ''}
       </div>
 
       <div class="acts" style="margin-top:12px">
@@ -119,7 +155,7 @@ function renderPaymentDetailModal(p, user) {
     <div class="note" style="margin-top:16px;background:var(--c1);padding:14px">
       ${ms('info')}
       <span style="font-size:12px;color:var(--muted)">
-        Catatan Blockchain: Transaksi yang berhasil diverifikasi akan otomatis dijadwalkan untuk pencatatan on-chain sebagai jaminan kuitansi digital bebas manipulasi.
+        ${p.status === 'success' ? 'Pembayaran lunas ini belum dicatat ke blockchain. Pencatatan akan dilakukan oleh bendahara.' : 'Pencatatan on-chain akan tersedia setelah pembayaran berstatus lunas.'}
       </span>
     </div>
   `;
@@ -160,7 +196,7 @@ function renderPaymentDetailModal(p, user) {
             ${ms('cancel')}Batalkan Sesi Pending
           </button>
         ` : ''}
-        <button class="btn s" onclick="document.getElementById('modal')?.remove()">
+        <button class="btn s" data-act="close">
           ${ms('close')}Tutup
         </button>
       </div>
@@ -170,6 +206,10 @@ function renderPaymentDetailModal(p, user) {
 
 // Attach semua event listener di dalam modal detail pembayaran
 function attachModalListeners(payId, user) {
+  // Mulai auto-poll jika chain_status pending
+  const refreshChainBtn = document.getElementById('btn-refresh-chain');
+  if (refreshChainBtn) startAnggotaChainPoll(payId, user);
+
   const verifyBtn = document.getElementById('btn-verify-chain');
   verifyBtn?.addEventListener('click', async () => {
     verifyBtn.disabled = true;
@@ -198,16 +238,18 @@ function attachModalListeners(payId, user) {
     }
   });
 
-  const refreshChainBtn = document.getElementById('btn-refresh-chain');
   refreshChainBtn?.addEventListener('click', async () => {
     refreshChainBtn.disabled = true;
     refreshChainBtn.innerHTML = `<span class="spin" style="width:12px;height:12px;border-width:2px;margin-right:4px"></span>Memuat…`;
     try {
       const updated = await getChainRecord(payId);
       if (updated.chain_status !== 'pending') {
+        stopAnggotaChainPoll();
         const freshPayment = await getPayment(payId);
+        if (document.getElementById('modal')?.dataset.modalKey !== `payment:${payId}`) return;
         freshPayment.chain_record = updated;
-        modal(renderPaymentDetailModal(freshPayment, user));
+        updateAnggotaChainRow(payId, updated);
+        modal(renderPaymentDetailModal(freshPayment, user), { key: `payment:${payId}`, onClose: stopAnggotaChainPoll });
         attachModalListeners(payId, user);
       } else {
         toast('Status blockchain masih pending. Coba lagi beberapa saat.', 'warn');
@@ -319,7 +361,7 @@ export default async function payments({ user }) {
       ${statCard(
         'TOTAL PELUNASAN',
         rp(totalPaidNominal),
-        `<span style="color:var(--primary);font-weight:600">✓ ${successList.length} Transaksi Sukses</span>`,
+        `<span style="color:var(--primary);font-weight:600">[OK] ${successList.length} Transaksi Sukses</span>`,
         'account_balance_wallet'
       )}
 
@@ -342,7 +384,7 @@ export default async function payments({ user }) {
       ${statCard(
         'INTEGRITAS LEDGER',
         'Dual-State',
-        `<span style="color:var(--primary)">✓ Kuitansi terproteksi kriptografi</span>`,
+        `<span style="color:var(--primary)">[OK] Kuitansi terproteksi kriptografi</span>`,
         'verified'
       )}
     </div>
@@ -441,9 +483,10 @@ export default async function payments({ user }) {
         if (viewBtn) {
           const payId = viewBtn.dataset.viewPay;
           viewBtn.disabled = true;
+          stopAnggotaChainPoll();
           try {
             const payData = await getPayment(payId);
-            modal(renderPaymentDetailModal(payData, user));
+            modal(renderPaymentDetailModal(payData, user), { key: `payment:${payId}`, onClose: stopAnggotaChainPoll });
             attachModalListeners(payId, user);
           } catch (err) {
             toast(apiError(err) || 'Gagal memuat detail transaksi.', 'err');
