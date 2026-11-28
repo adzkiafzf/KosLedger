@@ -22,7 +22,6 @@ class RecordPaymentOnChain implements ShouldQueue
     {
         $payment = Payment::with('chainRecord')->findOrFail($this->paymentId);
 
-        // Hanya pembayaran sukses yang boleh dicatat (PRD §5.9)
         if ($payment->status !== 'success') {
             Log::info('RecordPaymentOnChain: pembayaran bukan success, dilewati.', ['payment_id' => $this->paymentId]);
             return;
@@ -34,7 +33,6 @@ class RecordPaymentOnChain implements ShouldQueue
 
         if (!$signerUrl || !$contractAddr || !$signerToken) {
             Log::warning('Blockchain config tidak lengkap, pencatatan dilewati.', ['payment_id' => $this->paymentId]);
-            // Buat/update record dengan status failed agar bisa di-retry manual
             $record = $payment->chainRecord ?? ChainRecord::create([
                 'payment_id'   => $payment->id,
                 'payment_ref'  => '0x' . bin2hex(random_bytes(32)),
@@ -48,7 +46,6 @@ class RecordPaymentOnChain implements ShouldQueue
             return;
         }
 
-        // Dapatkan atau buat chain record
         $record = $payment->chainRecord ?? ChainRecord::create([
             'payment_id'   => $payment->id,
             'payment_ref'  => '0x' . bin2hex(random_bytes(32)),
@@ -57,13 +54,11 @@ class RecordPaymentOnChain implements ShouldQueue
         ]);
         $payment->setRelation('chainRecord', $record);
 
-        // Jika sudah tercatat sebelumnya, tidak perlu kirim ulang (PRD §5.9)
         if ($record->chain_status === 'recorded') {
             Log::info('RecordPaymentOnChain: sudah tercatat, dilewati.', ['payment_id' => $this->paymentId]);
             return;
         }
 
-        // Keep recording and verification on the same canonical payload hash.
         $hash = ChainRecordController::computeHash($payment);
         $record->update([
             'payload_hash'  => $hash,
@@ -71,9 +66,6 @@ class RecordPaymentOnChain implements ShouldQueue
             'error_message' => null,
         ]);
 
-        // Sebelum mengirim ke kontrak, tanyakan sidecar apakah paymentRef sudah tercatat
-        // Ini mencegah catatan ganda jika job sebelumnya gagal mencatat respons tapi
-        // transaksi on-chain sudah berhasil (PRD §5.9, retry memeriksa isRecorded)
         try {
             $checkResponse = Http::withToken($signerToken)->timeout(10)->get($signerUrl . '/is-recorded', [
                 'payment_ref' => $record->payment_ref,
@@ -99,7 +91,6 @@ class RecordPaymentOnChain implements ShouldQueue
                     return;
                 }
 
-                // Sudah tercatat on-chain — sinkronkan status lokal
                 $txHash = $checkResponse->json('tx_hash');
                 $record->update([
                     'chain_status'     => 'recorded',
@@ -115,14 +106,12 @@ class RecordPaymentOnChain implements ShouldQueue
                 return;
             }
         } catch (\Throwable $e) {
-            // Jika endpoint isRecorded tidak tersedia, lanjutkan dengan pengiriman normal
             Log::warning('RecordPaymentOnChain: gagal cek isRecorded, lanjut kirim.', [
                 'payment_id' => $this->paymentId,
                 'error'      => $e->getMessage(),
             ]);
         }
 
-        // Kirim pencatatan ke sidecar yang memegang private key (PRD §10.3)
         try {
             $response = Http::withToken($signerToken)->timeout(10)->post($signerUrl . '/record', [
                 'payment_ref'  => $record->payment_ref,
@@ -161,20 +150,14 @@ class RecordPaymentOnChain implements ShouldQueue
                 'retry_count'   => $record->retry_count + 1,
             ]);
 
-            // Re-throw agar Laravel queue mencoba ulang sesuai $tries
             throw $e;
         }
     }
 
-    /**
-     * Pemetaan error teknis ke pesan ramah pengguna (Bahasa Indonesia).
-     * Detail teknis tetap tercatat di storage/logs/laravel.log.
-     */
     private static function friendlyError(\Throwable $e): string
     {
         $msg = $e->getMessage();
 
-        // Koneksi ke signer service gagal
         if ($e instanceof \Illuminate\Http\Client\ConnectionException
             || str_contains($msg, 'cURL error')
             || str_contains($msg, 'Connection refused')
@@ -182,32 +165,26 @@ class RecordPaymentOnChain implements ShouldQueue
             return 'Layanan pencatatan blockchain sedang tidak terjangkau. Silakan coba lagi beberapa saat.';
         }
 
-        // Rate limit / too many requests dari RPC
         if (str_contains($msg, '429') || stripos($msg, 'rate limit') !== false || stripos($msg, 'too many request') !== false) {
             return 'Jaringan blockchain sedang sibuk. Silakan coba catat ulang.';
         }
 
-        // Saldo tidak cukup untuk gas fee
         if (stripos($msg, 'insufficient funds') !== false || stripos($msg, 'gas required exceeds') !== false) {
             return 'Saldo gas fee tidak mencukupi untuk transaksi blockchain.';
         }
 
-        // Nonce / replacement transaction
         if (stripos($msg, 'nonce') !== false || stripos($msg, 'replacement') !== false) {
             return 'Konflik transaksi blockchain. Silakan coba catat ulang.';
         }
 
-        // Konfigurasi tidak lengkap
         if (stripos($msg, 'konfigurasi') !== false || stripos($msg, 'config') !== false) {
             return 'Konfigurasi blockchain belum lengkap.';
         }
 
-        // Tx hash tidak valid dari signer
         if (stripos($msg, 'transaction hash') !== false) {
             return 'Respons layanan pencatatan tidak valid. Silakan coba catat ulang.';
         }
 
-        // Fallback
         return 'Pencatatan ke blockchain gagal diproses. Silakan coba lagi.';
     }
 }

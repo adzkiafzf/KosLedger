@@ -14,7 +14,6 @@ import { esc, tgl, rp, periodeLabel } from '../../utils/format.js';
 
 const SEPOLIA_EXPLORER = 'https://sepolia.etherscan.io/tx/';
 
-// Auto-polling: periksa status chain setiap 3 detik sampai bukan pending
 let _anggotaChainPollTimer = null;
 
 function stopAnggotaChainPoll() {
@@ -204,9 +203,7 @@ function renderPaymentDetailModal(p, user) {
   `;
 }
 
-// Attach semua event listener di dalam modal detail pembayaran
 function attachModalListeners(payId, user) {
-  // Mulai auto-poll jika chain_status pending
   const refreshChainBtn = document.getElementById('btn-refresh-chain');
   if (refreshChainBtn) startAnggotaChainPoll(payId, user);
 

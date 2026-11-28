@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('chain_records', function (Blueprint $table) {
             $table->id();
             $table->foreignId('payment_id')->unique()->constrained()->restrictOnDelete();
-            $table->string('payment_ref', 66)->unique(); // 0x + 32 bytes hex
+            $table->string('payment_ref', 66)->unique();
             $table->string('payload_hash', 66);
             $table->string('contract_address')->nullable();
             $table->string('tx_hash')->nullable();

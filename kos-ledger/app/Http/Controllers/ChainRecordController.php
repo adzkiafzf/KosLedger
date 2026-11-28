@@ -122,7 +122,6 @@ class ChainRecordController extends Controller
 
         $record = $payment->chainRecord;
 
-        // Jika belum ada chain record sama sekali, buat baru
         if (!$record) {
             $record = ChainRecord::create([
                 'payment_id'   => $payment->id,

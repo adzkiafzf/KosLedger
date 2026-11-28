@@ -167,7 +167,6 @@ function paymentDetailModal(p) {
     </footer>`;
 }
 
-// Auto-polling: periksa status chain setiap 3 detik sampai bukan pending
 let _chainPollTimer = null;
 
 function stopChainPoll() {
@@ -232,11 +231,9 @@ function startChainPoll(paymentId, chainMap) {
 }
 
 function attachBendaharaModalListeners(id, chainMap) {
-  // Mulai auto-poll jika chain_status pending
   const refreshBtn = document.getElementById('btn-refresh-chain-b');
   if (refreshBtn) startChainPoll(id, chainMap);
 
-  // Listener tombol Verifikasi Hash
   document.getElementById('btn-verify-hash')?.addEventListener('click', async () => {
     const btn = document.getElementById('btn-verify-hash');
     const box = document.getElementById('verify-result-box');
@@ -263,7 +260,6 @@ function attachBendaharaModalListeners(id, chainMap) {
     }
   });
 
-  // Listener tombol Retry Chain
   document.getElementById('btn-retry-chain')?.addEventListener('click', async () => {
     const btn = document.getElementById('btn-retry-chain');
     btn.disabled = true;
@@ -302,7 +298,6 @@ function attachBendaharaModalListeners(id, chainMap) {
     }
   });
 
-  // Listener tombol Catat ke Blockchain (pembayaran yang belum punya chain record)
   document.getElementById('btn-record-chain')?.addEventListener('click', async () => {
     const btn = document.getElementById('btn-record-chain');
     btn.disabled = true;
@@ -329,7 +324,6 @@ function attachBendaharaModalListeners(id, chainMap) {
     }
   });
 
-  // Listener tombol Refresh Status Blockchain (saat pending)
   document.getElementById('btn-refresh-chain-b')?.addEventListener('click', async () => {
     const btn = document.getElementById('btn-refresh-chain-b');
     btn.disabled = true;
@@ -358,7 +352,7 @@ function attachBendaharaModalListeners(id, chainMap) {
 }
 
 async function showPaymentDetail(id, chainMap) {
-  stopChainPoll(); // Hentikan polling sebelumnya jika ada
+  stopChainPoll();
   modal(`
     ${mhead('Memuat Detail Pembayaran…', '', 'payments')}
     <div class="mb">${loadingView('Mengambil rincian transaksi dan audit blockchain…')}</div>

@@ -117,7 +117,6 @@ function paymentDetailModal(p, chain) {
     </footer>`;
 }
 
-// Auto-polling: periksa status chain setiap 3 detik sampai bukan pending
 let _ownerChainPollTimer = null;
 
 function stopOwnerChainPoll() {
@@ -175,7 +174,6 @@ function startOwnerChainPoll(paymentId, chainMap) {
 }
 
 function attachOwnerModalListeners(paymentId) {
-  // Pasang listener verifikasi hash
   document.getElementById('btn-owner-verify-hash')?.addEventListener('click', async () => {
     const btn = document.getElementById('btn-owner-verify-hash');
     const box = document.getElementById('owner-verify-result-box');
@@ -210,7 +208,6 @@ function attachOwnerModalListeners(paymentId) {
   });
 }
 
-// Modal dan trigger verifikasi hash on-chain
 async function showPaymentDetail(paymentData, chainData, chainMap) {
   stopOwnerChainPoll();
   modal(`
@@ -222,7 +219,6 @@ async function showPaymentDetail(paymentData, chainData, chainMap) {
   let currentPayment = paymentData;
   let currentChain = chainData;
 
-  // Coba ambil chain record detail jika belum ada
   if (!currentChain && currentPayment.id) {
     try {
       currentChain = await getChainRecord(currentPayment.id);
@@ -234,7 +230,6 @@ async function showPaymentDetail(paymentData, chainData, chainMap) {
   modal(paymentDetailModal(currentPayment, currentChain), { key: `payment:${currentPayment.id}`, onClose: stopOwnerChainPoll });
   attachOwnerModalListeners(currentPayment.id);
 
-  // Mulai auto-poll jika chain_status pending
   if (currentChain?.chain_status === 'pending') {
     startOwnerChainPoll(currentPayment.id, chainMap);
   }
