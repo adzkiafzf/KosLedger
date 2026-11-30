@@ -1,0 +1,1985 @@
+{
+    "openapi": "3.0.0",
+    "info": {
+        "title": "KosLedger API",
+        "description": "REST API untuk sistem manajemen kos KosLedger. Autentikasi menggunakan Laravel Sanctum (Bearer Token).",
+        "contact": {
+            "email": "admin@kosledger.id"
+        },
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "/api",
+            "description": "Local Development Server"
+        }
+    ],
+    "paths": {
+        "/auth/login": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Login pengguna",
+                "operationId": "1c5b5a19fb69b06a3a57428f2d7fdcc1",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "username",
+                                    "password"
+                                ],
+                                "properties": {
+                                    "username": {
+                                        "type": "string",
+                                        "example": "bendahara01"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "example": "password"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Login berhasil",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "token": {
+                                            "type": "string",
+                                            "example": "1|abc123..."
+                                        },
+                                        "user": {
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer",
+                                                    "example": 1
+                                                },
+                                                "name": {
+                                                    "type": "string",
+                                                    "example": "Budi Santoso"
+                                                },
+                                                "role": {
+                                                    "type": "string",
+                                                    "example": "bendahara"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Kredensial tidak valid"
+                    }
+                }
+            }
+        },
+        "/auth/logout": {
+            "post": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Logout pengguna",
+                "operationId": "7e4dad4c7124251260e9cd90c1f79b8b",
+                "responses": {
+                    "200": {
+                        "description": "Logout berhasil"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/auth/me": {
+            "get": {
+                "tags": [
+                    "Auth"
+                ],
+                "summary": "Data pengguna yang sedang login",
+                "operationId": "fc7a34bb971e6ab5cf1f4829d5432284",
+                "responses": {
+                    "200": {
+                        "description": "Data user",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "name": {
+                                                    "type": "string"
+                                                },
+                                                "role": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "admin",
+                                                        "bendahara",
+                                                        "anggota",
+                                                        "pemilik"
+                                                    ]
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/dashboard/admin": {
+            "get": {
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Ringkasan dashboard Admin",
+                "operationId": "b112b0ad89c6425e94914fcf1f9dbefb",
+                "responses": {
+                    "200": {
+                        "description": "Statistik kamar & penghuni",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "total_rooms": {
+                                                    "type": "integer"
+                                                },
+                                                "occupied_rooms": {
+                                                    "type": "integer"
+                                                },
+                                                "available_rooms": {
+                                                    "type": "integer"
+                                                },
+                                                "active_tenants": {
+                                                    "type": "integer"
+                                                },
+                                                "active_occupancies": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/dashboard/treasurer": {
+            "get": {
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Ringkasan dashboard Bendahara",
+                "operationId": "95b723758c1a52ec1bd0e2cbcc41d3e4",
+                "responses": {
+                    "200": {
+                        "description": "Statistik kas & tagihan",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "total_income": {
+                                                    "type": "integer"
+                                                },
+                                                "total_expense": {
+                                                    "type": "integer"
+                                                },
+                                                "balance": {
+                                                    "type": "integer"
+                                                },
+                                                "unpaid_bills": {
+                                                    "type": "integer"
+                                                },
+                                                "unpaid_amount": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/dashboard/member": {
+            "get": {
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Ringkasan dashboard Anggota",
+                "operationId": "c1ee8e7d60108cc2c170f76f44e7ffd1",
+                "responses": {
+                    "200": {
+                        "description": "Tagihan & status penghuni",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "unpaid_bills": {
+                                                    "type": "integer"
+                                                },
+                                                "nearest_due": {
+                                                    "type": "string",
+                                                    "format": "date",
+                                                    "nullable": true
+                                                },
+                                                "linked_telegram": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/dashboard/owner": {
+            "get": {
+                "tags": [
+                    "Dashboard"
+                ],
+                "summary": "Ringkasan dashboard Pemilik",
+                "operationId": "c26bbb923a20c74727921362accbc359",
+                "responses": {
+                    "200": {
+                        "description": "KPI finansial & hunian"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/users": {
+            "get": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Daftar semua pengguna (Admin)",
+                "operationId": "13efec4ccf9b5d516f2ee909927f790e",
+                "responses": {
+                    "200": {
+                        "description": "Paginated list pengguna"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Buat pengguna baru (Admin)",
+                "operationId": "9ed2fb791145e82e40fa8459cce5099a",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "name",
+                                    "username",
+                                    "password",
+                                    "role"
+                                ],
+                                "properties": {
+                                    "name": {
+                                        "type": "string",
+                                        "example": "Andi Wijaya"
+                                    },
+                                    "username": {
+                                        "type": "string",
+                                        "example": "andi01"
+                                    },
+                                    "password": {
+                                        "type": "string",
+                                        "example": "secret123"
+                                    },
+                                    "role": {
+                                        "type": "string",
+                                        "enum": [
+                                            "admin",
+                                            "bendahara",
+                                            "anggota",
+                                            "pemilik"
+                                        ]
+                                    },
+                                    "phone": {
+                                        "type": "string",
+                                        "example": "08123456789"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Pengguna berhasil dibuat"
+                    },
+                    "422": {
+                        "description": "Validasi gagal"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/users/{id}": {
+            "get": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Detail pengguna (Admin)",
+                "operationId": "ffc7214dd65e68765f67e60e5f05a814",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Data pengguna"
+                    },
+                    "404": {
+                        "description": "Tidak ditemukan"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Update pengguna (Admin)",
+                "operationId": "b12fdaa158d6a168ed6057d6e9668a94",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "name": {
+                                        "type": "string"
+                                    },
+                                    "phone": {
+                                        "type": "string"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Pengguna diperbarui"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/users/{id}/deactivate": {
+            "patch": {
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Nonaktifkan pengguna (Admin)",
+                "operationId": "99d442f03e3801c7b1b11d12f0387962",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Pengguna dinonaktifkan"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/rooms": {
+            "get": {
+                "tags": [
+                    "Rooms"
+                ],
+                "summary": "Daftar kamar (Admin & Bendahara)",
+                "operationId": "a6c2206afd61f13982ba652e5fb896df",
+                "responses": {
+                    "200": {
+                        "description": "Paginated list kamar"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Rooms"
+                ],
+                "summary": "Tambah kamar baru (Admin)",
+                "operationId": "035a55794827efd36b316bf8f1a2af3e",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "room_number",
+                                    "monthly_rate"
+                                ],
+                                "properties": {
+                                    "room_number": {
+                                        "type": "string",
+                                        "example": "A01"
+                                    },
+                                    "monthly_rate": {
+                                        "type": "integer",
+                                        "example": 800000
+                                    },
+                                    "type": {
+                                        "type": "string",
+                                        "example": "Standard"
+                                    },
+                                    "capacity": {
+                                        "type": "integer",
+                                        "example": 1
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Kamar berhasil dibuat"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/rooms/{id}": {
+            "get": {
+                "tags": [
+                    "Rooms"
+                ],
+                "summary": "Detail kamar",
+                "operationId": "11e30e7a4c466a89021c653b6f60afa7",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Data kamar"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Rooms"
+                ],
+                "summary": "Update kamar (Admin)",
+                "operationId": "e1a225cbd95881f958301f8b227d8473",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "monthly_rate": {
+                                        "type": "integer"
+                                    },
+                                    "status": {
+                                        "type": "string",
+                                        "enum": [
+                                            "available",
+                                            "occupied",
+                                            "maintenance"
+                                        ]
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Kamar diperbarui"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/occupancies": {
+            "get": {
+                "tags": [
+                    "Occupancies"
+                ],
+                "summary": "Daftar penempatan penghuni (Admin)",
+                "operationId": "985ef0ede739def49dc4eaeed6a9e997",
+                "responses": {
+                    "200": {
+                        "description": "Paginated list penempatan"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Occupancies"
+                ],
+                "summary": "Buat penempatan baru (Admin)",
+                "operationId": "e3a6e5204b9f7d03e10979e965283e18",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "user_id",
+                                    "room_id",
+                                    "start_date"
+                                ],
+                                "properties": {
+                                    "user_id": {
+                                        "type": "integer",
+                                        "example": 5
+                                    },
+                                    "room_id": {
+                                        "type": "integer",
+                                        "example": 2
+                                    },
+                                    "start_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2025-01-01"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Penempatan berhasil dibuat"
+                    },
+                    "409": {
+                        "description": "Kamar sudah terisi atau penghuni sudah punya kamar"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/bills": {
+            "get": {
+                "tags": [
+                    "Bills"
+                ],
+                "summary": "Daftar tagihan (Bendahara & Anggota)",
+                "operationId": "12cc1142cb9758bcc513e3648cdd0dfb",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "paid",
+                                "unpaid"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "period",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "example": "2025-01"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated list tagihan"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Bills"
+                ],
+                "summary": "Buat tagihan baru (Bendahara)",
+                "operationId": "d3ffbd6a10f144372350107c39c32a85",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "occupancy_id",
+                                    "period",
+                                    "due_date",
+                                    "items"
+                                ],
+                                "properties": {
+                                    "occupancy_id": {
+                                        "type": "integer",
+                                        "example": 1
+                                    },
+                                    "period": {
+                                        "type": "string",
+                                        "example": "2025-01"
+                                    },
+                                    "due_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2025-01-10"
+                                    },
+                                    "items": {
+                                        "type": "array",
+                                        "items": {
+                                            "properties": {
+                                                "category": {
+                                                    "type": "string",
+                                                    "example": "sewa"
+                                                },
+                                                "description": {
+                                                    "type": "string",
+                                                    "example": "Sewa kamar Januari 2025"
+                                                },
+                                                "amount": {
+                                                    "type": "integer",
+                                                    "example": 800000
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Tagihan berhasil dibuat"
+                    },
+                    "409": {
+                        "description": "Tagihan periode ini sudah ada"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/bills/{id}": {
+            "get": {
+                "tags": [
+                    "Bills"
+                ],
+                "summary": "Detail tagihan",
+                "operationId": "f3fd9775cfda384be30d7041ee8fe0ad",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Data tagihan beserta items & payments"
+                    },
+                    "403": {
+                        "description": "Akses ditolak"
+                    },
+                    "404": {
+                        "description": "Tidak ditemukan"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Bills"
+                ],
+                "summary": "Update tagihan (Bendahara)",
+                "operationId": "bcc044fab7453f7deea96ba7349a76a5",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "due_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    },
+                                    "period": {
+                                        "type": "string",
+                                        "example": "2025-02"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Tagihan diperbarui"
+                    },
+                    "409": {
+                        "description": "Tagihan sudah lunas, tidak bisa diubah"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/bills/{id}/items": {
+            "get": {
+                "tags": [
+                    "Bills"
+                ],
+                "summary": "Komponen item tagihan",
+                "operationId": "40c8a9aed9061e5fc4ea1e35060c6561",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List item tagihan"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/bills/{id}/manual-payment": {
+            "post": {
+                "tags": [
+                    "Bills"
+                ],
+                "summary": "Catat pembayaran manual (Bendahara)",
+                "operationId": "1256dfd77fbc124c6e084a0484f54ec9",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "amount",
+                                    "paid_at"
+                                ],
+                                "properties": {
+                                    "amount": {
+                                        "type": "integer",
+                                        "example": 800000
+                                    },
+                                    "paid_at": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2025-01-05"
+                                    },
+                                    "note": {
+                                        "type": "string",
+                                        "example": "Diterima tunai di kantor"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Pembayaran manual berhasil dicatat"
+                    },
+                    "409": {
+                        "description": "Tagihan sudah lunas"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/bills/{id}/checkout": {
+            "post": {
+                "tags": [
+                    "Bills"
+                ],
+                "summary": "Checkout pembayaran via Midtrans (Anggota)",
+                "operationId": "89a22a062e9d7e38e583b30733f7ae0d",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Snap token berhasil dibuat",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "payment_id": {
+                                                    "type": "integer"
+                                                },
+                                                "order_id": {
+                                                    "type": "string",
+                                                    "example": "KL-1-ABCD1234"
+                                                },
+                                                "snap_token": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Tagihan sudah lunas atau ada transaksi pending"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/payments": {
+            "get": {
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Daftar pembayaran (Bendahara & Anggota)",
+                "operationId": "b95615af8dbf992db2ab4d53da8bad86",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "pending",
+                                "success",
+                                "failed",
+                                "expired"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated list pembayaran"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/payments/{id}": {
+            "get": {
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Detail pembayaran",
+                "operationId": "e4bc5905412d33a61001ec015690c3e5",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Data pembayaran beserta chain record"
+                    },
+                    "403": {
+                        "description": "Akses ditolak"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/payments/{id}/expire": {
+            "post": {
+                "tags": [
+                    "Payments"
+                ],
+                "summary": "Expire transaksi pending (Anggota)",
+                "operationId": "e499d33d672e2df11efe115662f5632b",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Transaksi di-expire"
+                    },
+                    "409": {
+                        "description": "Hanya transaksi pending yang bisa di-expire"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/transactions": {
+            "get": {
+                "tags": [
+                    "Transactions"
+                ],
+                "summary": "Daftar transaksi kas (Bendahara)",
+                "operationId": "92eeadd729a7ec8be3337817ac748cf4",
+                "responses": {
+                    "200": {
+                        "description": "Paginated list transaksi kas"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "post": {
+                "tags": [
+                    "Transactions"
+                ],
+                "summary": "Catat transaksi kas baru (Bendahara)",
+                "operationId": "2a02265625c153e76429a274d7dd2548",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "type",
+                                    "category",
+                                    "description",
+                                    "amount",
+                                    "trx_date"
+                                ],
+                                "properties": {
+                                    "type": {
+                                        "type": "string",
+                                        "enum": [
+                                            "income",
+                                            "expense"
+                                        ]
+                                    },
+                                    "category": {
+                                        "type": "string",
+                                        "example": "utilitas"
+                                    },
+                                    "description": {
+                                        "type": "string",
+                                        "example": "Bayar listrik Januari"
+                                    },
+                                    "amount": {
+                                        "type": "integer",
+                                        "example": 350000
+                                    },
+                                    "trx_date": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "example": "2025-01-05"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Transaksi berhasil dicatat"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/transactions/{id}": {
+            "get": {
+                "tags": [
+                    "Transactions"
+                ],
+                "summary": "Detail transaksi kas",
+                "operationId": "d39fc8222122a44c3233f12b6bbc9b4d",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Data transaksi"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            },
+            "put": {
+                "tags": [
+                    "Transactions"
+                ],
+                "summary": "Update transaksi kas (Bendahara)",
+                "operationId": "879202da25b528b8aa5b42877ce6b5d9",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "properties": {
+                                    "description": {
+                                        "type": "string"
+                                    },
+                                    "amount": {
+                                        "type": "integer"
+                                    },
+                                    "trx_date": {
+                                        "type": "string",
+                                        "format": "date"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Transaksi diperbarui"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/reports/finance": {
+            "get": {
+                "tags": [
+                    "Reports"
+                ],
+                "summary": "Laporan keuangan (Bendahara & Pemilik)",
+                "operationId": "69086d00864f6012d15f56c637291f88",
+                "parameters": [
+                    {
+                        "name": "start_date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "end_date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Ringkasan keuangan & list transaksi",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "total_income": {
+                                                    "type": "integer"
+                                                },
+                                                "total_expense": {
+                                                    "type": "integer"
+                                                },
+                                                "balance": {
+                                                    "type": "integer"
+                                                },
+                                                "transactions": {
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/reports/payments": {
+            "get": {
+                "tags": [
+                    "Reports"
+                ],
+                "summary": "Laporan pembayaran (Bendahara & Pemilik)",
+                "operationId": "1846f6eae85f35c2662677086ee753eb",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "start_date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "end_date",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Summary & list pembayaran",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "summary": {
+                                                    "properties": {
+                                                        "total_success": {
+                                                            "type": "integer"
+                                                        },
+                                                        "count_success": {
+                                                            "type": "integer"
+                                                        },
+                                                        "count_pending": {
+                                                            "type": "integer"
+                                                        },
+                                                        "count_failed": {
+                                                            "type": "integer"
+                                                        }
+                                                    },
+                                                    "type": "object"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/reports/occupancy": {
+            "get": {
+                "tags": [
+                    "Reports"
+                ],
+                "summary": "Laporan hunian (Admin & Pemilik)",
+                "operationId": "8a7efd8b1ca2dfae5eaa49fee88ae0fc",
+                "parameters": [
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "active",
+                                "ended"
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated list hunian"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/chain-records": {
+            "get": {
+                "tags": [
+                    "ChainRecords"
+                ],
+                "summary": "Daftar catatan blockchain (Bendahara & Pemilik)",
+                "operationId": "f13d975bd19770d58b6f359239c131dd",
+                "responses": {
+                    "200": {
+                        "description": "Paginated list chain records"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/chain-records/{paymentId}": {
+            "get": {
+                "tags": [
+                    "ChainRecords"
+                ],
+                "summary": "Detail chain record berdasarkan payment ID",
+                "operationId": "56d08b57f3cb12474df9fcb4718ee407",
+                "parameters": [
+                    {
+                        "name": "paymentId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Data chain record",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "id": {
+                                                    "type": "integer"
+                                                },
+                                                "payment_ref": {
+                                                    "type": "string"
+                                                },
+                                                "payload_hash": {
+                                                    "type": "string"
+                                                },
+                                                "tx_hash": {
+                                                    "type": "string",
+                                                    "nullable": true
+                                                },
+                                                "chain_status": {
+                                                    "type": "string",
+                                                    "enum": [
+                                                        "pending",
+                                                        "recorded",
+                                                        "failed"
+                                                    ]
+                                                },
+                                                "recorded_at": {
+                                                    "type": "string",
+                                                    "format": "date-time",
+                                                    "nullable": true
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Chain record tidak ditemukan"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/chain-records/{paymentId}/verify": {
+            "post": {
+                "tags": [
+                    "ChainRecords"
+                ],
+                "summary": "Verifikasi integritas hash blockchain",
+                "operationId": "fe12617137ec1d887afcc790f0882e9c",
+                "parameters": [
+                    {
+                        "name": "paymentId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Hasil verifikasi hash",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "match": {
+                                                    "type": "boolean"
+                                                },
+                                                "stored_hash": {
+                                                    "type": "string"
+                                                },
+                                                "recomputed_hash": {
+                                                    "type": "string"
+                                                },
+                                                "chain_status": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "type": "object"
+                                        },
+                                        "message": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/chain-records/{paymentId}/retry": {
+            "post": {
+                "tags": [
+                    "ChainRecords"
+                ],
+                "summary": "Jadwalkan ulang pencatatan blockchain (Bendahara)",
+                "operationId": "256d1d313c0ce12c849b49b3ee7c12bf",
+                "parameters": [
+                    {
+                        "name": "paymentId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Retry dijadwalkan"
+                    },
+                    "409": {
+                        "description": "Sudah tercatat di blockchain"
+                    },
+                    "422": {
+                        "description": "Pembayaran belum sukses"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/telegram/link-code": {
+            "post": {
+                "tags": [
+                    "Telegram"
+                ],
+                "summary": "Generate kode untuk link akun Telegram (Anggota)",
+                "operationId": "c19711ae03cfa720446a597e98b5ccb7",
+                "responses": {
+                    "200": {
+                        "description": "Kode link Telegram",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "properties": {
+                                        "data": {
+                                            "properties": {
+                                                "code": {
+                                                    "type": "string",
+                                                    "example": "ABC123"
+                                                },
+                                                "expires_at": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                }
+                                            },
+                                            "type": "object"
+                                        }
+                                    },
+                                    "type": "object"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/telegram/reminders/send": {
+            "post": {
+                "tags": [
+                    "Telegram"
+                ],
+                "summary": "Kirim pengingat tagihan via Telegram (Bendahara)",
+                "operationId": "d57bc0144d83fd55b363378aeda964ca",
+                "responses": {
+                    "200": {
+                        "description": "Pengingat berhasil dijadwalkan"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/notifications": {
+            "get": {
+                "tags": [
+                    "Telegram"
+                ],
+                "summary": "Riwayat notifikasi pengguna yang login",
+                "operationId": "7a297080d501cc7b799728c28912f708",
+                "responses": {
+                    "200": {
+                        "description": "List notifikasi"
+                    }
+                },
+                "security": [
+                    {
+                        "sanctum": []
+                    }
+                ]
+            }
+        },
+        "/webhooks/payment": {
+            "post": {
+                "tags": [
+                    "Webhooks"
+                ],
+                "summary": "Webhook notifikasi pembayaran dari Midtrans",
+                "description": "Dipanggil otomatis oleh Midtrans setelah transaksi diproses. Tidak memerlukan autentikasi Bearer.\n\n**Alur pemrosesan:**\n1. Verifikasi `signature_key` menggunakan SHA-512(`order_id` + `status_code` + `gross_amount` + `server_key`). Tolak jika tidak cocok (HTTP 400).\n2. Cari `Payment` berdasarkan `order_id`. Jika tidak ditemukan, catat sebagai `skipped` dan kembalikan HTTP 200.\n3. Cocokkan `gross_amount` dengan `payment.amount` di database. Tolak jika berbeda (HTTP 400).\n4. Cek idempotensi: jika kombinasi `transaction_id:transaction_status` sudah pernah diproses, kembalikan HTTP 200 tanpa aksi.\n5. Petakan `transaction_status` + `fraud_status` ke status internal (`success`, `failed`, `expired`, `pending`).\n6. Jika payment sudah berstatus final (`success`/`failed`/`expired`), catat sebagai `skipped`.\n7. Update `Payment` dan `Bill` secara atomik dalam satu DB transaction.\n8. Jika status baru adalah `success`: dispatch job `RecordPaymentOnChain` dan `SendPaymentNotification`.",
+                "operationId": "864419d6f660dfe3cd6d22c7f9a6fe77",
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "required": [
+                                    "order_id",
+                                    "transaction_id",
+                                    "transaction_status",
+                                    "gross_amount",
+                                    "status_code",
+                                    "signature_key"
+                                ],
+                                "properties": {
+                                    "order_id": {
+                                        "description": "Referensi order dari KosLedger",
+                                        "type": "string",
+                                        "example": "KL-1-ABCD1234"
+                                    },
+                                    "transaction_id": {
+                                        "description": "ID transaksi unik dari Midtrans",
+                                        "type": "string",
+                                        "example": "abc-123-def"
+                                    },
+                                    "transaction_status": {
+                                        "description": "Status transaksi dari Midtrans",
+                                        "type": "string",
+                                        "enum": [
+                                            "capture",
+                                            "settlement",
+                                            "pending",
+                                            "deny",
+                                            "cancel",
+                                            "expire",
+                                            "failure"
+                                        ]
+                                    },
+                                    "fraud_status": {
+                                        "description": "Hasil fraud detection (hanya untuk metode kartu kredit)",
+                                        "type": "string",
+                                        "enum": [
+                                            "accept",
+                                            "challenge",
+                                            "deny"
+                                        ]
+                                    },
+                                    "payment_type": {
+                                        "description": "Metode pembayaran yang digunakan",
+                                        "type": "string",
+                                        "example": "bank_transfer"
+                                    },
+                                    "gross_amount": {
+                                        "description": "Nominal transaksi dalam string desimal",
+                                        "type": "string",
+                                        "example": "800000.00"
+                                    },
+                                    "status_code": {
+                                        "description": "Kode status HTTP dari Midtrans",
+                                        "type": "string",
+                                        "example": "200"
+                                    },
+                                    "signature_key": {
+                                        "description": "SHA-512(order_id + status_code + gross_amount + server_key)",
+                                        "type": "string"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Webhook berhasil diproses atau di-skip (idempoten)"
+                    },
+                    "400": {
+                        "description": "Signature tidak valid atau nominal tidak cocok"
+                    }
+                }
+            }
+        },
+        "/webhooks/telegram": {
+            "post": {
+                "tags": [
+                    "Webhooks"
+                ],
+                "summary": "Webhook update dari Telegram Bot",
+                "description": "Dipanggil otomatis oleh Telegram setiap ada pesan masuk ke bot. Tidak memerlukan autentikasi Bearer.\n\n**Verifikasi:** Header `X-Telegram-Bot-Api-Secret-Token` harus cocok dengan `TELEGRAM_WEBHOOK_SECRET` di konfigurasi server.\n\n**Alur pemrosesan:**\n1. Validasi header `X-Telegram-Bot-Api-Secret-Token`. Tolak jika tidak cocok (HTTP 401).\n2. Parsing payload update dari Telegram.\n3. Jika pesan berformat `/start {kode}`: cari `TelegramLinkCode` yang valid (belum dipakai & belum expired).\n4. Jika kode valid: simpan `telegram_chat_id` ke user terkait, tandai kode sebagai `used`, kirim konfirmasi ke user via Telegram.\n5. Jika kode tidak valid/expired: kirim pesan error ke user via Telegram.",
+                "operationId": "7a014ed538e45bbd84c0c9bf29d6d6a8",
+                "parameters": [
+                    {
+                        "name": "X-Telegram-Bot-Api-Secret-Token",
+                        "in": "header",
+                        "description": "Secret token yang dikonfigurasi saat mendaftarkan webhook ke Telegram",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "description": "Struktur Update object dari Telegram Bot API",
+                                "properties": {
+                                    "update_id": {
+                                        "type": "integer",
+                                        "example": 123456789
+                                    },
+                                    "message": {
+                                        "properties": {
+                                            "message_id": {
+                                                "type": "integer",
+                                                "example": 1
+                                            },
+                                            "text": {
+                                                "description": "Format `/start {kode}` digunakan untuk linking akun.",
+                                                "type": "string",
+                                                "example": "/start ABC123"
+                                            },
+                                            "chat": {
+                                                "properties": {
+                                                    "id": {
+                                                        "description": "Chat ID Telegram pengguna",
+                                                        "type": "integer",
+                                                        "example": 987654321
+                                                    },
+                                                    "type": {
+                                                        "type": "string",
+                                                        "example": "private"
+                                                    }
+                                                },
+                                                "type": "object"
+                                            },
+                                            "from": {
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "integer",
+                                                        "example": 987654321
+                                                    },
+                                                    "first_name": {
+                                                        "type": "string",
+                                                        "example": "Budi"
+                                                    }
+                                                },
+                                                "type": "object"
+                                            }
+                                        },
+                                        "type": "object"
+                                    }
+                                },
+                                "type": "object"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Update berhasil diproses"
+                    },
+                    "401": {
+                        "description": "Secret token tidak valid"
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "sanctum": {
+                "type": "http",
+                "scheme": "bearer",
+                "bearerFormat": "Token",
+                "description": "Masukkan token Sanctum dari response login."
+            }
+        }
+    },
+    "tags": [
+        {
+            "name": "Auth",
+            "description": "Login & logout"
+        },
+        {
+            "name": "Dashboard",
+            "description": "Ringkasan data per role"
+        },
+        {
+            "name": "Users",
+            "description": "Manajemen pengguna (Admin)"
+        },
+        {
+            "name": "Rooms",
+            "description": "Manajemen kamar"
+        },
+        {
+            "name": "Occupancies",
+            "description": "Penempatan penghuni"
+        },
+        {
+            "name": "Bills",
+            "description": "Tagihan sewa"
+        },
+        {
+            "name": "Payments",
+            "description": "Pembayaran & checkout"
+        },
+        {
+            "name": "Transactions",
+            "description": "Kas masuk/keluar (Bendahara)"
+        },
+        {
+            "name": "Reports",
+            "description": "Laporan keuangan & hunian"
+        },
+        {
+            "name": "ChainRecords",
+            "description": "Audit blockchain Sepolia"
+        },
+        {
+            "name": "Telegram",
+            "description": "Notifikasi & link Telegram"
+        },
+        {
+            "name": "Webhooks",
+            "description": "Webhook Midtrans & Telegram"
+        }
+    ]
+}
