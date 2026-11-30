@@ -68,8 +68,11 @@ class WebhookController extends Controller
         }
 
         // Langkah 5: Idempotensi — cek di level DB apakah event ini sudah pernah diproses
-        // Unique constraint pada provider_event_id mencegah race condition di level database
-        $providerEventId = $payload['transaction_id'] ?? null;
+        // Gabungkan transaction_id + transaction_status karena Midtrans mengirim transaction_id
+        // yang sama untuk transisi status (mis. pending -> settlement)
+        $txId = $payload['transaction_id'] ?? null;
+        $txStatus = $payload['transaction_status'] ?? '';
+        $providerEventId = $txId ? "{$txId}:{$txStatus}" : null;
         $alreadyProcessed = WebhookEvent::where('provider_event_id', $providerEventId)
             ->where('processing_status', 'processed')
             ->exists();
@@ -157,12 +160,12 @@ class WebhookController extends Controller
 
     private function verifyMidtransSignature(array $payload): bool
     {
-        $serverKey   = config('midtrans.server_key');
+        $secretKey   = config('midtrans.signature_key') ?: config('midtrans.server_key');
         $orderId     = $payload['order_id'] ?? '';
         $statusCode  = $payload['status_code'] ?? '';
         $grossAmount = $payload['gross_amount'] ?? '';
 
-        $expected = hash('sha512', $orderId . $statusCode . $grossAmount . $serverKey);
+        $expected = hash('sha512', $orderId . $statusCode . $grossAmount . $secretKey);
 
         return hash_equals($expected, $payload['signature_key'] ?? '');
     }

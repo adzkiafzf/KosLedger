@@ -24,7 +24,11 @@ class PaymentTest extends TestCase
     {
         parent::setUp();
 
-        config(['midtrans.server_key' => $this->serverKey]);
+        config([
+            'midtrans.server_key'          => $this->serverKey,
+            'midtrans.signature_key'       => '',
+            'services.ethereum.signer_url' => '',
+        ]);
 
         // Buat user anggota
         $this->anggota = User::create([
@@ -280,6 +284,35 @@ class PaymentTest extends TestCase
         $this->assertDatabaseHas('payments', [
             'provider_order_id' => 'KL-test-final',
             'status'            => 'success',
+        ]);
+    }
+
+    // ---------------------------------------------------------------
+    // TC-11: Webhook pending diikuti settlement dengan transaction_id sama
+    // ---------------------------------------------------------------
+    public function test_webhook_pending_lalu_settlement_dengan_transaction_id_sama(): void
+    {
+        Payment::create([
+            'bill_id'           => $this->bill->id,
+            'method'            => 'gateway',
+            'provider_order_id' => 'KL-test-va',
+            'amount'            => 500000,
+            'status'            => 'pending',
+        ]);
+
+        $pendingPayload = $this->buildWebhookPayload('KL-test-va', '201', '500000.00', 'pending', 'accept', 'txn-va-001');
+        $settlementPayload = $this->buildWebhookPayload('KL-test-va', '200', '500000.00', 'settlement', 'accept', 'txn-va-001');
+
+        $this->postJson('/api/webhooks/payment', $pendingPayload)->assertStatus(200);
+        $this->postJson('/api/webhooks/payment', $settlementPayload)->assertStatus(200);
+
+        $this->assertDatabaseHas('payments', [
+            'provider_order_id' => 'KL-test-va',
+            'status'            => 'success',
+        ]);
+        $this->assertDatabaseHas('bills', [
+            'id'     => $this->bill->id,
+            'status' => 'paid',
         ]);
     }
 
