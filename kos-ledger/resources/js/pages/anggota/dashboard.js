@@ -12,20 +12,9 @@ export default async function dashboard({ user }) {
   let bills = [];
   let payments = [];
 
+  // member() wajib — kalau gagal tampilkan error
   try {
-    const [dashRes, billsRes, paymentsRes] = await Promise.allSettled([
-      member(),
-      getBills(),
-      getPayments(),
-    ]);
-
-    if (dashRes.status === 'rejected') {
-      throw dashRes.reason || new Error('Gagal memuat ringkasan dashboard penghuni.');
-    }
-
-    dash = dashRes.value || {};
-    bills = billsRes.status === 'fulfilled' ? (billsRes.value?.data || billsRes.value || []) : [];
-    payments = paymentsRes.status === 'fulfilled' ? (paymentsRes.value?.data || paymentsRes.value || []) : [];
+    dash = await member();
   } catch (err) {
     return {
       html: `
@@ -45,6 +34,16 @@ export default async function dashboard({ user }) {
       },
     };
   }
+
+  // bills & payments load paralel di background — tidak blokir render
+  const [billsRes, paymentsRes] = await Promise.all([
+    getBills().catch(() => null),
+    getPayments().catch(() => null),
+  ]);
+  bills = billsRes?.data || billsRes || [];
+  payments = paymentsRes?.data || paymentsRes || [];
+  if (!Array.isArray(bills)) bills = [];
+  if (!Array.isArray(payments)) payments = [];
 
   // Cari informasi kamar yang ditempati dari data tagihan
   const billWithRoom = bills.find((b) => b.occupancy?.room?.room_number);

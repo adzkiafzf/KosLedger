@@ -13,26 +13,41 @@ class DashboardController extends Controller
 {
     public function admin()
     {
+        [$total, $occupied, $available] = [
+            Room::count(),
+            Room::where('status', 'occupied')->count(),
+            Room::where('status', 'available')->count(),
+        ];
+
         return response()->json(['data' => [
-            'total_rooms'    => Room::count(),
-            'occupied_rooms' => Room::where('status', 'occupied')->count(),
-            'available_rooms' => Room::where('status', 'available')->count(),
-            'active_tenants' => User::where('role', 'anggota')->where('is_active', true)->count(),
+            'total_rooms'        => $total,
+            'occupied_rooms'     => $occupied,
+            'available_rooms'    => $available,
+            'active_tenants'     => User::where('role', 'anggota')->where('is_active', true)->count(),
             'active_occupancies' => Occupancy::where('status', 'active')->count(),
         ]]);
     }
 
     public function treasurer()
     {
-        $income  = CashTransaction::where('type', 'income')->sum('amount');
-        $expense = CashTransaction::where('type', 'expense')->sum('amount');
+        $kas = CashTransaction::selectRaw(
+            'SUM(CASE WHEN type = ? THEN amount ELSE 0 END) as income,
+             SUM(CASE WHEN type = ? THEN amount ELSE 0 END) as expense',
+            ['income', 'expense']
+        )->first();
+
+        $bills = Bill::selectRaw(
+            'SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as cnt,
+             SUM(CASE WHEN status = ? THEN total_amount ELSE 0 END) as amt',
+            ['unpaid', 'unpaid']
+        )->first();
 
         return response()->json(['data' => [
-            'total_income'   => $income,
-            'total_expense'  => $expense,
-            'balance'        => $income - $expense,
-            'unpaid_bills'   => Bill::where('status', 'unpaid')->count(),
-            'unpaid_amount'  => Bill::where('status', 'unpaid')->sum('total_amount'),
+            'total_income'        => (int) $kas->income,
+            'total_expense'       => (int) $kas->expense,
+            'balance'             => (int) $kas->income - (int) $kas->expense,
+            'unpaid_bills'        => (int) $bills->cnt,
+            'unpaid_amount'       => (int) $bills->amt,
             'recent_transactions' => CashTransaction::latest('trx_date')->limit(5)->get(),
         ]]);
     }
@@ -58,16 +73,19 @@ class DashboardController extends Controller
 
     public function owner()
     {
-        $income  = CashTransaction::where('type', 'income')->sum('amount');
-        $expense = CashTransaction::where('type', 'expense')->sum('amount');
+        $kas = CashTransaction::selectRaw(
+            'SUM(CASE WHEN type = ? THEN amount ELSE 0 END) as income,
+             SUM(CASE WHEN type = ? THEN amount ELSE 0 END) as expense',
+            ['income', 'expense']
+        )->first();
 
         return response()->json(['data' => [
             'total_rooms'    => Room::count(),
             'occupied_rooms' => Room::where('status', 'occupied')->count(),
             'active_tenants' => User::where('role', 'anggota')->where('is_active', true)->count(),
-            'total_income'   => $income,
-            'total_expense'  => $expense,
-            'balance'        => $income - $expense,
+            'total_income'   => (int) $kas->income,
+            'total_expense'  => (int) $kas->expense,
+            'balance'        => (int) $kas->income - (int) $kas->expense,
             'unpaid_amount'  => Bill::where('status', 'unpaid')->sum('total_amount'),
         ]]);
     }

@@ -46,11 +46,19 @@ class ReportController extends Controller
         if ($request->filled('start_date')) $query->whereDate('paid_at', '>=', $request->start_date);
         if ($request->filled('end_date')) $query->whereDate('paid_at', '<=', $request->end_date);
 
+        $agg = (clone $query)->selectRaw(
+            'SUM(CASE WHEN status = ? THEN amount ELSE 0 END) as total_success,
+             SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as count_success,
+             SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as count_pending,
+             SUM(CASE WHEN status IN (?,?) THEN 1 ELSE 0 END) as count_failed',
+            ['success', 'success', 'pending', 'failed', 'expired']
+        )->first();
+
         $summary = [
-            'total_success' => (clone $query)->where('status', 'success')->sum('amount'),
-            'count_success' => (clone $query)->where('status', 'success')->count(),
-            'count_pending' => (clone $query)->where('status', 'pending')->count(),
-            'count_failed'  => (clone $query)->whereIn('status', ['failed', 'expired'])->count(),
+            'total_success' => (int) $agg->total_success,
+            'count_success' => (int) $agg->count_success,
+            'count_pending' => (int) $agg->count_pending,
+            'count_failed'  => (int) $agg->count_failed,
         ];
 
         return response()->json(['data' => ['summary' => $summary, 'payments' => $query->latest()->paginate(20)]]);

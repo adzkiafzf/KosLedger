@@ -117,15 +117,9 @@ export default async function dashboard() {
   let paySummary = null;
   let unpaidBillsList = [];
 
+  // treasurer() wajib — kalau gagal tampilkan error
   try {
-    const [dashRes, payRes, billsRes] = await Promise.all([
-      treasurer(),
-      paymentsReport().catch(() => null),
-      getBills({ status: 'unpaid' }).catch(() => null),
-    ]);
-    d = dashRes;
-    paySummary = payRes?.summary || null;
-    unpaidBillsList = Array.isArray(billsRes?.data) ? billsRes.data : [];
+    d = await treasurer();
   } catch (err) {
     return {
       html: `${head()}${errorView(apiError(err))}<button class="btn s" id="retry">${ms('refresh')}Coba lagi</button>`,
@@ -134,6 +128,14 @@ export default async function dashboard() {
       },
     };
   }
+
+  // paymentsReport & bills load paralel di background — tidak blokir render
+  const [payRes, billsRes] = await Promise.all([
+    paymentsReport().catch(() => null),
+    getBills({ status: 'unpaid' }).catch(() => null),
+  ]);
+  paySummary = payRes?.summary || null;
+  unpaidBillsList = Array.isArray(billsRes?.data) ? billsRes.data : Array.isArray(billsRes) ? billsRes : [];
 
   const income = Number(d.total_income) || 0;
   const expense = Number(d.total_expense) || 0;

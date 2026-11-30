@@ -6,6 +6,7 @@ import {
   verifyChainRecord,
   retryChainRecord,
 } from '../../api/payments.js';
+import { getBills, recordManualPayment } from '../../api/bills.js';
 import { paymentsReport } from '../../api/reports.js';
 import { apiError } from '../../api/client.js';
 import { go } from '../../core/router.js';
@@ -23,7 +24,7 @@ const head = () =>
     dot: 1,
     title: 'Manajemen Pembayaran',
     sub: 'Verifikasi arus setoran sewa kos, pelunasan manual, dan audit rekaman blockchain Sepolia.',
-    acts: `<button class="btn p" data-go="bendahara-tagihan">${ms('point_of_sale')}Catat Pembayaran Manual</button>`,
+    acts: `<button class="btn p" id="btn-catat-manual">${ms('point_of_sale')}Catat Pembayaran Manual</button>`,
   });
 
 function paymentStatusPill(status) {
@@ -372,21 +373,121 @@ async function showPaymentDetail(id, chainMap) {
   }
 }
 
+async function openManualPaymentModal() {
+  modal(`
+    ${mhead('Memuat Tagihan…', '', 'point_of_sale')}
+    <div class="mb">${loadingView('Mengambil daftar tagihan yang belum lunas…')}</div>
+    <footer class="mf2"><button class="btn s" data-act="close">Batal</button></footer>
+  `);
+
+  let bills = [];
+  try {
+    const res = await getBills({ status: 'unpaid' });
+    bills = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+  } catch (err) {
+    modal(`
+      ${mhead('Gagal Memuat Tagihan', '', 'error')}
+      <div class="mb">${errorView(apiError(err))}</div>
+      <footer class="mf2"><button class="btn p" data-act="close">Tutup</button></footer>
+    `);
+    return;
+  }
+
+  const unpaid = bills.filter((b) => b.status === 'unpaid');
+  if (!unpaid.length) {
+    modal(`
+      ${mhead('Tidak Ada Tagihan Belum Lunas', '', 'info')}
+      <div class="mb"><p style="color:var(--muted);margin:0">Semua tagihan sudah lunas atau belum ada tagihan aktif.</p></div>
+      <footer class="mf2"><button class="btn p" data-act="close">Tutup</button></footer>
+    `);
+    return;
+  }
+
+  const today = new Date().toISOString().split('T')[0];
+  const billOptions = unpaid
+    .map((b) => {
+      const nama = esc(b.occupancy?.user?.name || 'Penghuni');
+      const kamar = esc(b.occupancy?.room?.room_number || '-');
+      return `<option value="${b.id}" data-amount="${b.total_amount}">${nama} — Kamar ${kamar} — ${rp(b.total_amount)}</option>`;
+    })
+    .join('');
+
+  modal(`
+    ${mhead('Catat Pembayaran Manual', 'Penerimaan tunai atau transfer langsung dari penghuni.', 'point_of_sale')}
+    <form id="f-manual-pay" class="mb">
+      <div class="note" style="margin-bottom:14px;background:var(--c1)">
+        ${ms('info')}
+        <span style="font-size:12px;color:var(--muted)">Gunakan ini saat penghuni menyetor tunai langsung atau transfer bank di luar gateway.</span>
+      </div>
+      <label class="mf">
+        Pilih Tagihan <i>*</i>
+        <select class="in" id="mp-bill" required>
+          <option value="">Pilih tagihan yang akan dilunasi…</option>
+          ${billOptions}
+        </select>
+      </label>
+      <label class="mf" style="margin-top:12px">
+        Nominal Diterima (Rp) <i>*</i>
+        <input class="in" type="number" id="mp-amount" min="1" placeholder="Nominal yang diterima" required>
+      </label>
+      <label class="mf" style="margin-top:12px">
+        Tanggal Pembayaran <i>*</i>
+        <input class="in" type="date" id="mp-date" value="${today}" required>
+      </label>
+      <label class="mf" style="margin-top:12px">
+        Catatan (Opsional)
+        <input class="in" type="text" id="mp-note" placeholder="Contoh: Diterima tunai di kantor">
+      </label>
+    </form>
+    <footer class="mf2">
+      <button class="btn" data-act="close">Batal</button>
+      <button class="btn p" id="btn-submit-manual">${ms('check')}Tandai Lunas</button>
+    </footer>
+  `);
+
+  // Auto-fill nominal saat pilih tagihan
+  document.getElementById('mp-bill')?.addEventListener('change', (e) => {
+    const opt = e.target.selectedOptions[0];
+    const amount = opt?.dataset?.amount;
+    if (amount) document.getElementById('mp-amount').value = amount;
+  });
+
+  document.getElementById('btn-submit-manual')?.addEventListener('click', async () => {
+    const billId = document.getElementById('mp-bill')?.value;
+    const amount = Number(document.getElementById('mp-amount')?.value);
+    const paidAt = document.getElementById('mp-date')?.value;
+    const note = document.getElementById('mp-note')?.value;
+    const btn = document.getElementById('btn-submit-manual');
+
+    if (!billId) { toast('Pilih tagihan terlebih dahulu.', 'err'); return; }
+    if (!amount || amount <= 0) { toast('Nominal harus lebih dari 0.', 'err'); return; }
+    if (!paidAt) { toast('Tanggal pembayaran wajib diisi.', 'err'); return; }
+
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin"></span>Memproses…';
+
+    try {
+      await recordManualPayment(Number(billId), { amount, paid_at: paidAt, note: note || 'Pembayaran manual bendahara' });
+      closeModal();
+      toast('Pembayaran manual berhasil dicatat. Tagihan kini telah lunas.', 'ok');
+      go('bendahara-pembayaran');
+    } catch (err) {
+      btn.disabled = false;
+      btn.innerHTML = `${ms('check')}Tandai Lunas`;
+      toast(apiError(err), 'err');
+    }
+  });
+}
+
 export default async function paymentsPage() {
   let payments = [];
   let summary = { total_success: 0, count_success: 0, count_pending: 0, count_failed: 0 };
   let chainRecords = [];
 
+  // Payments wajib ada — kalau gagal tampilkan error
   try {
-    const [paysRes, repRes, chainRes] = await Promise.all([
-      getPayments(),
-      paymentsReport().catch(() => null),
-      getChainRecords().catch(() => null),
-    ]);
-
+    const paysRes = await getPayments();
     payments = Array.isArray(paysRes?.data) ? paysRes.data : Array.isArray(paysRes) ? paysRes : [];
-    if (repRes?.summary) summary = repRes.summary;
-    chainRecords = Array.isArray(chainRes?.data) ? chainRes.data : Array.isArray(chainRes) ? chainRes : [];
   } catch (err) {
     return {
       html: `
@@ -398,6 +499,15 @@ export default async function paymentsPage() {
       },
     };
   }
+
+  // Report & chain records load di background — tidak blokir render
+  const [repRes, chainRes] = await Promise.all([
+    paymentsReport().catch(() => null),
+    getChainRecords().catch(() => null),
+  ]);
+  if (repRes?.summary) summary = repRes.summary;
+  chainRecords = Array.isArray(chainRes?.data) ? chainRes.data : Array.isArray(chainRes) ? chainRes : [];
+  if (Array.isArray(chainRes)) chainRecords = chainRes;
 
   const chainMap = new Map();
   chainRecords.forEach((c) => {
@@ -481,6 +591,9 @@ export default async function paymentsPage() {
         </div>
       </div>`,
     after() {
+      // Event listener: Catat Pembayaran Manual
+      document.getElementById('btn-catat-manual')?.addEventListener('click', openManualPaymentModal);
+
       // Event listener: Filter status tabs
       const tabs = document.querySelectorAll('#pay-status-tabs button');
       tabs.forEach((btn) => {

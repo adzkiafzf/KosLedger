@@ -6,7 +6,7 @@ import { toast } from '../components/ui.js';
 export const api = axios.create({
   baseURL: '/api',
   headers: { Accept: 'application/json' }, // supaya Laravel membalas JSON (bukan redirect HTML)
-  timeout: 20000,
+  timeout: 12000,
 });
 
 api.interceptors.request.use((config) => {

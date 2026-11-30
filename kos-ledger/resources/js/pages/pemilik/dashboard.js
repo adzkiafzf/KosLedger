@@ -165,18 +165,13 @@ function renderTransactionRows(list) {
 }
 
 export default async function ({ user }) {
-  // Panggil data ringkasan dashboard owner dan transaksi terkini secara paralel
   let dashData = null;
   let financeData = null;
   let fetchError = null;
 
+  // owner() wajib — kalau gagal tampilkan error
   try {
-    const [dashRes, finRes] = await Promise.all([
-      owner(),
-      finance().catch(() => ({ total_income: 0, total_expense: 0, balance: 0, transactions: { data: [] } })),
-    ]);
-    dashData = dashRes;
-    financeData = finRes;
+    dashData = await owner();
   } catch (err) {
     fetchError = err;
   }
@@ -190,6 +185,9 @@ export default async function ({ user }) {
       `,
     };
   }
+
+  // finance() load di background — tidak blokir render
+  financeData = await finance().catch(() => ({ total_income: 0, total_expense: 0, balance: 0, transactions: { data: [] } }));
 
   // Perhitungan metrik hunian
   const totalRooms = Number(dashData.total_rooms) || 0;

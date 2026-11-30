@@ -11,7 +11,10 @@ class BillController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $query = Bill::with(['occupancy.user:id,name', 'occupancy.room:id,room_number']);
+        $query = Bill::with([
+            'occupancy.user:id,name',
+            'occupancy.room:id,room_number',
+        ])->select('bills.*');
 
         if ($user->role === 'anggota') {
             $query->whereHas('occupancy', fn($q) => $q->where('user_id', $user->id));
@@ -20,7 +23,7 @@ class BillController extends Controller
         if ($request->filled('period')) $query->where('period', $request->period);
         if ($request->filled('status')) $query->where('status', $request->status);
 
-        return response()->json(['data' => $query->latest()->paginate(20)]);
+        return response()->json(['data' => $query->latest()->paginate(50)]);
     }
 
     public function store(Request $request)

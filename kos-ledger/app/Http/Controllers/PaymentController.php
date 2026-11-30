@@ -14,7 +14,8 @@ class PaymentController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
-        $query = Payment::with(['bill.occupancy.user:id,name', 'bill.occupancy.room:id,room_number', 'recorder:id,name', 'chainRecord']);
+        $query = Payment::with(['bill.occupancy.user:id,name', 'bill.occupancy.room:id,room_number', 'recorder:id,name', 'chainRecord'])
+            ->select('payments.*');
 
         if ($user->role === 'anggota') {
             $query->whereHas('bill.occupancy', fn($q) => $q->where('user_id', $user->id));
@@ -22,7 +23,7 @@ class PaymentController extends Controller
 
         if ($request->filled('status')) $query->where('status', $request->status);
 
-        return response()->json(['data' => $query->latest()->paginate(20)]);
+        return response()->json(['data' => $query->latest()->paginate(50)]);
     }
 
     public function show(Request $request, Payment $payment)
