@@ -288,7 +288,6 @@ function topbar(role) {
     <div class="hello"><h2>Halo, Siti Rahma</h2><small>Bendahara Kos • Periode Mei 2024</small></div>
     <label class="search">${ms('search')}<input placeholder="Cari transaksi, kamar, penghuni..." aria-label="Cari"></label>
     <span class="sp"></span>
-    <button class="btn p" data-go="bendahara-pembayaran">${ms('add')}Catat Transaksi</button>
     ${bell}
     <div class="user" data-act="usermenu" tabindex="0" role="button" aria-label="Menu akun">
       <span class="avatar" style="background:var(--active)">SR</span>
@@ -489,8 +488,7 @@ P['register'] = () => ({ bare: 1, body: R.done ? regDone() : regPage(), after: (
 P['bendahara'] = () => ({ role: 'bendahara', body: `
 ${head({eyebrow:'KOST PUTRI GRIYA ASRI • FINANSIAL',txt:1,dot:1,title:'Ringkasan Keuangan Kos',sub:'Pantau arus kas, tagihan sewa kamar, dan operasional kos secara real-time',acts:`
   <span class="sel">${ms('calendar_month')}Mei 2024${ms('expand_more')}</span>
-  <button class="btn">${ms('download')}Ekspor PDF/Excel</button>
-  <button class="btn p" data-go="bendahara-pembayaran">${ms('add_circle')}Catat Transaksi</button>`})}
+  <button class="btn">${ms('download')}Ekspor PDF/Excel</button>`})}
 <div class="grid g4">
   ${stat('Total Pemasukan','Rp 12.500.000',pill('↑ 12,5%','ok')+'<br>18 kamar telah lunas','payments')}
   ${stat('Total Pengeluaran','Rp 3.250.000',pill('↓ -4,2%')+'<br>Efisiensi utilitas kos','account_balance_wallet')}

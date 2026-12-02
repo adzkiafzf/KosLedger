@@ -10,7 +10,18 @@ class UserController extends Controller
 {
     public function index()
     {
-        return response()->json(['data' => User::select('id', 'name', 'nickname', 'phone', 'role', 'is_active', 'created_at')->get()]);
+        return response()->json([
+            'data' => User::select(
+                'id',
+                'name',
+                'username',
+                'nickname',
+                'phone',
+                'role',
+                'is_active',
+                'created_at'
+            )->get()
+        ]);
     }
 
     public function store(Request $request)

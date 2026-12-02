@@ -128,6 +128,9 @@ async function showUserDetail(id, currentUser, onRefresh) {
 
   try {
     const userDetail = await getUser(id);
+    console.log('USER LIST:', userList);
+    console.log('USER PERTAMA:', userList[0]);
+    console.log('USERNAME:', userList[0]?.username);
     modal(renderDetailModal(userDetail, currentUser));
 
     // Tombol Edit dari detail

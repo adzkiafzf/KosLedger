@@ -40,7 +40,7 @@ const TOPBAR = {
   bendahara: (u) => ({
     left: `<div class="hello"><h2>Halo, ${esc(u.nickname || u.name)}</h2><small>Bendahara Kos • Periode ${periodeSekarang()}</small></div>`,
     placeholder: 'Cari transaksi, kamar, penghuni...',
-    extra: `<button class="btn p" data-go="bendahara-pembayaran">${ms('add')}Catat Transaksi</button>`,
+    extra: '',
   }),
   anggota: () => ({
     left: crumb(`${ms('apartment')}KosLedger › ${strong('Portal Penghuni')}`),
@@ -61,7 +61,7 @@ export function topbar(user) {
     ${t.left}
     <label class="search">${ms('search')}<input placeholder="${t.placeholder}" aria-label="Cari"></label>
     <span class="sp"></span>
-    ${t.extra}
+    ${t.extra || ''}
     <button class="bell" data-go="notifikasi" aria-label="Notifikasi">${ms('notifications')}</button>
     <div class="user" data-act="usermenu" tabindex="0" role="button" aria-label="Menu akun">
       ${avatar(esc(initials(user.name)))}

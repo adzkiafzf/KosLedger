@@ -16,7 +16,6 @@ const head = () =>
     dot: 1,
     title: 'Ringkasan Keuangan Kos',
     sub: 'Pantau arus kas, status pelunasan sewa, dan tagihan aktif secara real-time.',
-    acts: `<button class="btn p" data-go="bendahara-pembayaran">${ms('add')}Catat Transaksi</button>`,
   });
 
 const dot = (color) =>

@@ -113,7 +113,7 @@ class RecordPaymentOnChain implements ShouldQueue
         }
 
         try {
-            $response = Http::withToken($signerToken)->timeout(10)->post($signerUrl . '/record', [
+            $response = Http::withToken($signerToken)->timeout(60)->post($signerUrl . '/record', [
                 'payment_ref'  => $record->payment_ref,
                 'payload_hash' => $hash,
             ]);
